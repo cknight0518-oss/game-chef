@@ -1,8 +1,6 @@
 # General Early Childhood Learning Guide (Ages 3–6)
 
-*For the AI early-learning consultant. Read this alongside [TEACHING_GUIDE_READING.md](TEACHING_GUIDE_READING.md) or [TEACHING_GUIDE_MATH.md](TEACHING_GUIDE_MATH.md) for every game you help a parent design.*
-
-> **How the AI uses this guide:** The research below covers both what a game can do on screen *and* what only a parent can do off-screen (like reading real books together, talking at snack time, or helping a child calm down). **Use this guide as a consultant, not a rigid rulebook:** draw on it to talk through design choices with the parent before locking in a game, explain your suggestions in plain words, tuck gentle off-screen ideas into parent `tip` lines, and always let the parent decide. Every game should also include a **comfort-zone start / placement warm-up** so the child's actual play—not just our initial guess—sets where they begin (**our design choice**, aligned with progress monitoring in [WWC Early Math 2013](https://ies.ed.gov/ncee/wwc/Docs/PracticeGuide/early_math_pg_111313.pdf), pp. 37–39).
+*Source of truth for how 3-to-6-year-olds learn, focus, handle frustration, and play alongside a parent across all subjects. Companion to [TEACHING_GUIDE_READING.md](TEACHING_GUIDE_READING.md) and [TEACHING_GUIDE_MATH.md](TEACHING_GUIDE_MATH.md). For how the AI uses these guides in conversation with parents, see [AI_CONSULTANT_GUIDE.md](AI_CONSULTANT_GUIDE.md).*
 
 ---
 

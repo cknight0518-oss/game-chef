@@ -1,8 +1,6 @@
 # Early Reading Teaching Guide (Ages 3–6)
 
-*For the AI early-learning consultant. Read this alongside [TEACHING_GUIDE_GENERAL.md](TEACHING_GUIDE_GENERAL.md) when talking through game design with a parent.*
-
-> **How the AI uses this guide:** Many studies here were written for parents and classroom teachers, and some practices (like daily lap-reading of real books) only a parent can do off-screen. **Treat this guide as a consultant's reference—not a rigid game rulebook.** Draw on it to ask smart questions, explain *why* you're suggesting a phase or level order, weave simple off-screen ideas into parent `tip` lines, and let the parent make the final call. Follow the child, not the age—ages here are rough guides only.
+*Source of truth for early reading development and instruction (ages 3–6). Companion to [TEACHING_GUIDE_GENERAL.md](TEACHING_GUIDE_GENERAL.md). For how the AI uses these guides in conversation with parents, see [AI_CONSULTANT_GUIDE.md](AI_CONSULTANT_GUIDE.md). Follow the child, not the age—ages here are rough guides only.*
 
 ---
 
@@ -61,7 +59,7 @@ Skills generally build from **larger spoken sound chunks → individual speech s
 
 ---
 
-## 2. Per-Skill Playbooks (AI Rules for Designing Levels)
+## 2. Per-Skill Playbooks (Teaching, Practice, Mistakes & Hints)
 
 ### Step 1: Listening to Words & Bigger Sound Chunks
 - **Needs first:** Can listen to a short spoken prompt and tap a picture (**our design choice**).

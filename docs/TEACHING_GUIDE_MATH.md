@@ -1,8 +1,6 @@
 # Early Math Teaching Guide (Ages 3–6)
 
-*For the AI early-learning consultant. Read this alongside [TEACHING_GUIDE_GENERAL.md](TEACHING_GUIDE_GENERAL.md) when talking through game design with a parent.*
-
-> **How the AI uses this guide:** Many studies here were written for parents and classroom teachers, and some practices (like snack-time counting or measuring with real cups) only a parent can do off-screen. **Treat this guide as a consultant's reference—not a rigid game rulebook.** Draw on it to ask smart questions, explain *why* you're suggesting a phase or level order, weave simple off-screen ideas into parent `tip` lines, and let the parent make the final call. Follow the child, not the age—ages here are rough guides only.
+*Source of truth for early math development and instruction (ages 3–6). Companion to [TEACHING_GUIDE_GENERAL.md](TEACHING_GUIDE_GENERAL.md). For how the AI uses these guides in conversation with parents, see [AI_CONSULTANT_GUIDE.md](AI_CONSULTANT_GUIDE.md). Follow the child, not the age—ages here are rough guides only.*
 
 ---
 
@@ -16,7 +14,7 @@ Every rule below names its exact source, link, and printed page number—or says
 
 ---
 
-## 0. Core Math Rules for the AI
+## 0. Core Early Math Principles
 
 1. **Always start small (1–3 items), then grow.** At every new step in number learning, begin with small collections of 1 to 3 items and expand gradually (to 5, 10, then 20). A child can start a *new* step with small numbers before mastering large numbers on the previous step.
    - *Source:* [WWC Early Math (2013)](https://ies.ed.gov/ncee/wwc/Docs/PracticeGuide/early_math_pg_111313.pdf), p. 12 (**Moderate**, Rec 1).
@@ -54,7 +52,7 @@ Early math has **one main Number & Operations ladder (Steps 1–6)** plus **four
 
 ---
 
-## 2. Per-Skill Playbooks (AI Rules for Designing Levels)
+## 2. Per-Skill Playbooks (Teaching, Practice, Mistakes & Hints)
 
 ### Step 1: Subitizing Small Sets (1–3, later up to 5)
 - **Needs first:** Knows the spoken words "one," "two," "three."
