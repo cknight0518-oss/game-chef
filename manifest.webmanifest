@@ -1,9 +1,0 @@
-{
-  "name": "Learning Game Kit",
-  "short_name": "Game Kit",
-  "description": "Offline learning games for parents and children aged 3 to 6.",
-  "start_url": "./index.html",
-  "display": "standalone",
-  "background_color": "#8AD4F5",
-  "theme_color": "#8AD4F5"
-}
