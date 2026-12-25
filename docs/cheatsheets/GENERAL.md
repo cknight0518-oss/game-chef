@@ -14,7 +14,7 @@
 - **Start in the comfort zone:** Treat parent interview answers as a *predicted* starting point; start 1 step inside the comfort zone and include a quick unscored placement warm-up.
 
 ## Focus, Executive Function & Mistakes
-- **One clear rule per level.** Give 2–3 choices max—too many choices overwhelm young kids.
+- **One clear rule per level.** Give 2–3 choices max—too many choices overwhelm young kids. Extra topics like colors or animals work great as their own single-skill `sort` or `pick` level (or theme flavor), rather than mixing unrelated skills in one round.
 - **Scale up one notch at a time; step back if confused.**
 - **No countdown timers.** Calm "think time" helps kids pause impulsive guesses.
 - **Kind, shame-free tone.** Bosses are silly, never scary. Praise *effort and specific skills* (*"Great thinking!"*, *"You listened closely!"*), not *"You're so smart!"*

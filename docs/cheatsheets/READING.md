@@ -18,7 +18,7 @@
    - *Fits:* `pick` (blend `/s/ /u/ /n/` → tap picture), `sort` by first sound. *Hint:* "Stretch it like a rubber band."
 4. **Letter Names & Single-Letter Sounds** *(needs Step 1/3 exposure)*
    - Start with child's name/favorite letters, then single consonants + short vowels in small sets (reviewing earlier ones). Teach **uppercase and lowercase** (call them "uppercase/lowercase," not "big/little"). Use memorable picture stories (*P is for Pig: "P-p-please!"*).
-   - *Nuance:* Always pair letter name + crisp sound (alphabet-only without sounds lacks reading evidence). For confusable pairs (`b`/`d`, `p`/`q`), master **one** letter first, teach 1–2 unrelated letters, *then* teach its look-alike.
+   - *Nuance:* Always pair letter name + crisp sound (alphabet-only without sounds lacks reading evidence). Occasional `b`/`d` mix-ups are common at ages 4–5; for confusable pairs (`b`/`d`, `p`/`q`), master **one** letter first, teach 1–2 unrelated letters, *then* teach its look-alike.
    - *Fits:* `pick`, `sort`. *Hint:* "Listen for the sound, not the letter's name."
 5. **Word Building / Early Spelling** *(needs Step 3 + ~5 letter sounds)*
    - Regular short-vowel CVC words only (`cat`, `sun`, `fin`). Start with 1 missing letter (`f _ n`), then full CVC words, then 1-sound word chains (`fat → fan → can → cat`).
