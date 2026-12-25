@@ -101,11 +101,3 @@ Every rule in the guide should name its source or be marked as our own design ch
 - The name.
 - Who checks the teaching guide. Someone who knows early childhood education should review it before other families use the app.
 
-## How this fits with KIT_BRIEF.md
-
-`KIT_BRIEF.md` describes an earlier test version in detail. Keep its teaching rules, level types, checker and time limit. Where the two disagree, **this page wins.** The main differences:
-
-- Parents talk to the app. They don't copy and paste from another AI chat.
-- The parent's own voice is a core feature, not an extra.
-- The AI is part of the app, on the parent's side only.
-- The AI works from a research-based teaching guide and advises the parent. The brief has teaching rules, but not the research behind them.
