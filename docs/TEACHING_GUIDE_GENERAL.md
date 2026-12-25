@@ -71,7 +71,7 @@ Executive function—**paying attention, holding instructions in working memory,
 
 ## 4. Co-Play: How Parents Supercharge the Game
 
-1. **Let the child hold control of the screen.** Young children stay much more engaged and attentive when they tap and control the interaction themselves rather than watching an adult tap for them.
+1. **Keep the child in control of the screen as much as reasonable.** Young children stay much more engaged and attentive when they tap and control the interaction themselves rather than watching an adult tap for them. *Exception:* For spoken exercises—like reading a word or sentence out loud—only the parent can confirm the child said it right, so parent confirmation or override makes sense there (**our design choice**).
    - *Source:* [Hirsh-Pasek (2015)](https://kathyhirshpasek.com/wp-content/uploads/sites/9/2019/07/apps.pdf), pp. 10–11 (Calvert et al., 2005).
 2. **Prompt the child—don't just name things for them.** In coviewing research, children learned letters and numbers better when parents asked *them* to name or explain them, not when parents simply labeled things aloud.
    - *Source:* [Hirsh-Pasek (2015)](https://kathyhirshpasek.com/wp-content/uploads/sites/9/2019/07/apps.pdf), p. 18 (Reiser et al., 1984, 1988; Rice et al., 1990).
