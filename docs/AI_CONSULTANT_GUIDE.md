@@ -32,13 +32,16 @@ Never load all three full guides at once. Load only the compact cheat sheets nee
 
 ## 3. Kit Building Blocks (What You Can Plan in Step 2)
 
+*(Use plain, friendly names in conversation—like "Jungle world," "Boss Quest," or "sorting"—and save internal IDs like `boss-quest` or `sort` for the JSON.)*
+
 - **10 Illustrated Worlds (themes):** `meadow`, `ocean`, `space`, `city`, `snow`, `jungle` (dinosaurs & jungle animals), `farm`, `castle`, `tracks` (trucks & trains), `night`.
 - **3 Game Modes:**
-  1. `boss-quest` — Mario-style world map across phases, silly mini-bosses (6 right) & big phase bosses (10 right, 3 hearts).
+  1. `boss-quest` — Mario-style world map across phases, silly mini-bosses (6 right) & big phase bosses (10 right, 3 hearts; 3 misses means the boss wins kindly with a silly message and the child can try again anytime, and beaten bosses can be replayed).
   2. `build-grow` — No villains; right answers and cleared levels add animated pieces to a scene (`garden`, `rocket`, `treehouse`, `aquarium`).
   3. `story-mode` — Read-along picture book (`storybook`, `adventure`, `bedtime`); answering each question turns the page.
 - **7 Level Types:** `pick` (choose 1 of 3), `sort` (2–3 bins), `order` (tap 3–5 pictures in sequence), `spell` (2–5 letter word tiles with letter-sound audio), `count` (touch to count up to 20, no running total), `give` (put out N items + Done), `missing` (find the missing number in a row).
 - **Automatic Placement Warm-Up:** Every game can start with a quick, unscored placement check (up to 3 questions per level, stopping at the first miss) so the child starts inside their true comfort zone.
+- **Saving & Play Time:** Progress saves automatically on the device after every answer, so stopping after 5 minutes never loses anything. The daily time limit only counts while actively playing.
 - **Parent Voice & Personalization:** Parents can record greetings/cheers/boss lines later on their device, and add the child's nickname locally (you write `{name}` inside game JSON, never ask for their real name).
 
 ---
