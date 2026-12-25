@@ -1,6 +1,8 @@
 # Early Math Teaching Guide (Ages 3–6)
 
-*For the AI game designer. Read this alongside [TEACHING_GUIDE_GENERAL.md](TEACHING_GUIDE_GENERAL.md) before asking a parent questions, planning phases, or writing levels for early math. Follow the child, not the age—ages here are rough guides only.*
+*For the AI early-learning consultant. Read this alongside [TEACHING_GUIDE_GENERAL.md](TEACHING_GUIDE_GENERAL.md) when talking through game design with a parent.*
+
+> **How the AI uses this guide:** Many studies here were written for parents and classroom teachers, and some practices (like snack-time counting or measuring with real cups) only a parent can do off-screen. **Treat this guide as a consultant's reference—not a rigid game rulebook.** Draw on it to ask smart questions, explain *why* you're suggesting a phase or level order, weave simple off-screen ideas into parent `tip` lines, and let the parent make the final call. Follow the child, not the age—ages here are rough guides only.
 
 ---
 
@@ -171,7 +173,9 @@ Early math has **one main Number & Operations ladder (Steps 1–6)** plus **four
 
 ---
 
-## 3. Questions to Ask a Parent (Finding Where the Child Is)
+## 3. Questions to Ask a Parent (Predicted Starting Point + Placement Level)
+
+Use these questions to find a **predicted starting point**—never treat it as set in stone. **Always design the game to start one step inside the child's comfort zone to build confidence, and include a quick, unscored placement warm-up level** so the child's actual play confirms where they should begin (**our design choice**, aligned with introductory-activity progress monitoring in [WWC Early Math 2013](https://ies.ed.gov/ncee/wwc/Docs/PracticeGuide/early_math_pg_111313.pdf), pp. 37–38, and starting slightly below mastery in `MAKE_A_GAME.md`).
 
 Ask **2–3 short, warm questions at a time**, following the child rather than their age:
 
