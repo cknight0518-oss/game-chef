@@ -19,7 +19,7 @@ description: Use when implementing or debugging zero-build static PWAs, Service 
 ## IndexedDB (`js/db.js`) & Eviction Protection
 
 - Database `game-chef-db` with 6 stores (`keyPath: 'id'`): `settings`, `profiles`, `games`, `voiceClips`, `progress`, `playSessions`.
-- Store voice clip bytes as **`ArrayBuffer` + `mimeType`** (avoids Safari IDB `Blob` invalidation bugs; aligned with `browser-audio-and-phonics`).
+- Store voice clip bytes as **`data: ArrayBuffer` + `mimeType`** (`SPEC.md` §5.8 sketches `blob`; use `data: ArrayBuffer` internally to avoid Safari IDB `Blob` invalidation bugs, aligned with `browser-audio-and-phonics`).
 - Never `await` non-IDB async calls inside a transaction (causes `TransactionInactiveError`).
 - Handle `db.onversionchange` (close DB & clear cached promise), `req.onblocked` (tell parent to close other tabs), and `QuotaExceededError`.
 - Call `navigator.storage.persist()` **after the parent saves their first game or recording**—not on cold load. If declined, show plain-English guidance recommending Add to Home Screen + making a backup.

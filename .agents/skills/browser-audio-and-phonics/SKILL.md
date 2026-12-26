@@ -14,7 +14,7 @@ description: Use when building or debugging browser voice recording, MediaRecord
 - Cap clips at **12 seconds**; reject empty or accidental taps (`data.byteLength === 0` or `durationMs < 150`).
 - **Always stop mic tracks** (`stream.getTracks().forEach(t => t.stop())`) in both `onstop` and `onerror`; leaving tracks open traps iPadOS in low-volume call/earpiece audio routing.
 - Request microphone access **only** on the user's Record tap. Surface plain-English errors for `NotAllowedError` (denied), `NotFoundError` (no mic), and missing `navigator.mediaDevices` (insecure HTTP context).
-- Store `{ data: ArrayBuffer, mimeType, durationMs }` in IndexedDB—not raw `Blob`—to avoid Safari IDB `Blob` invalidation bugs. Convert to `Blob` only for export/download and call `URL.revokeObjectURL()` on `onended`/`onerror`.
+- Store `{ data: ArrayBuffer, mimeType, durationMs }` in IndexedDB—not raw `Blob`—to avoid Safari IDB `Blob` invalidation bugs (`SPEC.md` §5.8 sketches `blob`; use `data: ArrayBuffer` internally). Convert to `Blob` only for export/download and call `URL.revokeObjectURL()` on `onended`/`onerror`.
 
 ## Cross-Device Import Verification
 
