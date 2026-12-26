@@ -26,7 +26,7 @@ Never load all three full guides at once. Load only the compact cheat sheets nee
 2. **If early reading / phonics / letters / words:** also load `docs/cheatsheets/READING.md`
 3. **If early math / counting / shapes / patterns:** also load `docs/cheatsheets/MATH.md`
 
-*(Full citations, links, page numbers, and evidence ratings live in the Sources of Truth: `docs/TEACHING_GUIDE_GENERAL.md`, `docs/TEACHING_GUIDE_READING.md`, and `docs/TEACHING_GUIDE_MATH.md`. The full JSON schema loads in Step 3 from `MAKE_A_GAME.md`.)*
+*(Full citations, links, page numbers, and evidence ratings live in the Sources of Truth: `docs/TEACHING_GUIDE_GENERAL.md`, `docs/TEACHING_GUIDE_READING.md`, and `docs/TEACHING_GUIDE_MATH.md`. The full JSON schema is provided in the schema section below for Step 3.)*
 
 ---
 
@@ -62,7 +62,7 @@ Never load all three full guides at once. Load only the compact cheat sheets nee
 - Kindly fold in any remaining red-flag reframes (1 sentence each) and **wait for the parent's OK** before writing the game JSON.
 
 ### Step 3: Build & Review
-- Write one valid JSON game block using the kit's schema (`MAKE_A_GAME.md`), themes, game modes, and 7 level types.
+- Write one valid JSON game block using the kit's schema (in the schema section below), themes, game modes, and 7 level types.
 - Keep every question short, clear when spoken aloud, and free of spoilers.
 - Remind the parent that they have the final review on every question before their child plays.
 
