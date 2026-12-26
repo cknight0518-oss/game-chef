@@ -19,8 +19,8 @@ Ignore conflicting installed skills and plugins (React, Next.js, Vite, Tailwind,
 
 Build **only** Phase 1a (First Test) until the owner approves Phase 1b:
 
-- **In Phase 1a:** 1 child profile, `jungle` world, `Boss Quest`, 1 level per game, `pick` and `count` (with `generate`), 1 earned boss (no world map), Copy/Paste testing consult, Checker + Visual Review + Approval, Voice Studio (child everyday + per-boss + tap-by-tap family letter sounds, **no sound splitter**), PIN + Forgot PIN, persistent storage + backup/restore, simple daily active-play time limit.
-- **Do NOT build yet:** `tracks`, `space`, `sort`, `spell`, sibling switcher, multi-level games, placement warm-up, mini-bosses, world map, helper-picture fading, Sticker Book, `P9` progress, `kind: "update"` deltas, `Build & Grow`, `Story Mode`, or enabled Built-In AI Chat.
+- **In Phase 1a:** 1 child profile, `jungle` world, `Boss Quest`, 1 level per game, single subject (`reading` or `math`), `pick` and `count` (with `generate`), 1 earned boss (no world map), Copy/Paste testing consult, Checker + Visual Review + Approval, Voice Studio (child everyday + per-boss + tap-by-tap family letter sounds, **no sound splitter**), PIN + Forgot PIN, persistent storage + backup/restore, simple daily active-play time limit, GitHub Pages HTTPS hosting.
+- **Do NOT build yet:** `shapes.js` (9-shape SVG tool), `"Both"` subject option, `tracks`, `space`, `sort`, `spell`, sibling switcher, multi-level games, placement warm-up, mini-bosses, world map, helper-picture fading, Sticker Book, `P9` progress, `kind: "update"` deltas, `Build & Grow`, `Story Mode`, or enabled Built-In AI Chat.
 
 ## Non-Negotiable Invariants
 
@@ -28,8 +28,8 @@ Build **only** Phase 1a (First Test) until the owner approves Phase 1b:
 |---|---|
 | Plain-text safety | Render **all** game-supplied text via `textContent` / escaping (`js/ui/safe-text.js`), **never** `innerHTML`—even though the Checker rejects HTML/links. |
 | Imported games | Single imported games enter as `needs-review` and stay invisible/unplayable to children until parent-approved. |
-| Walkthroughs | App writes 2nd-miss walkthroughs (`js/engine/walkthrough.js`). AI **never** outputs a `walkthrough` field. |
-| Boss Battles | Unlock only on `13/15` first-try mastery. **Zero hints and zero walkthroughs.** Never lower difficulty after losses. On 3rd miss: painless loss, no lost progress, big **Try Again** + smaller **Practice First**. |
+| Walkthroughs | App writes 2nd-miss walkthroughs (`js/engine/walkthrough.js`). Prompt forbids AI `walkthrough`; if AI outputs one anyway, strip it silently rather than blocking. |
+| Boss Battles | Unlock on `13/15` first-try mastery and **stay permanently unlocked once earned** (even after Practice First misses). **Zero hints and zero walkthroughs.** Never lower difficulty after losses. On 3rd miss: painless loss, no lost progress, big **Try Again** + smaller **Practice First**. |
 | Level size | Minimum **15 different questions** per level; use every question once before repeating. Use `generate` for number ranges. |
 | Counting | Highlight tapped items only; **never** show a running total in `count`/`give`. Allow direct answer taps for subitizing. |
 | Pictures | Fallback order: catalog `artKey` → styled `emoji` → blocking `MISSING_PICTURE` error. Never substitute word cards for pre-readers. Show word under `pictureOnly` pictures in **Parent Review only**. |

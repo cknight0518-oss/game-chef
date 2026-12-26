@@ -421,7 +421,7 @@ Type-specific `data` payload:
 
 | Type | `data` shape | Rules & Teaching Fit |
 |---|---|---|
-| **`pick`** | `{ promptDisplay?, pictureOnly?, audioSequence?, choices: [{ id, label?, artKey?, emoji?, shape?, audioKey?, isCorrect }], mathCheck? }` | **2–3 choices max** (close, on both sides of the answer when numeric, shuffled randomly each render). Set `pictureOnly: true` on decoding items (e.g., `bug`/`bus`/`rug`) so labels never spoil the answer. `mathCheck` (`{ op: "+" \| "-", a, b, answer }`) is **required** on arithmetic items so the Checker verifies sums automatically. |
+| **`pick`** | `{ promptDisplay?, pictureOnly?, audioSequence?, choices: [{ id, label?, artKey?, emoji?, shape?, audioKey?, isCorrect }], mathCheck? }` | **2–3 choices max** (close to the right answer, varied across lowest/middle/highest when numeric so the answer isn't always the middle number, shuffled randomly each render). Set `pictureOnly: true` on decoding items (e.g., `bug`/`bus`/`rug`) so labels never spoil the answer. `mathCheck` (`{ op: "+" \| "-", a, b, answer }`) is **required** on arithmetic items so the Checker verifies sums automatically. |
 | **`sort`** | `{ bins: [{ id, label, artKey?, emoji?, shape? }], card: { id, label?, artKey?, emoji?, shape?, audioSequence?, binId } }` | **1 card per question item** sorted into **2–3 bins max** (keeps `13/15` mastery, 1st-miss hints, Boss Battle hearts, and zero-scroll layout clean). Great for *"Triangles"* vs. *"Not triangles"*, first sounds, or *3* vs. *Not 3*. |
 | **`order`** | `{ cards: [{ id, label?, artKey?, emoji?, shape?, position }] }` | **3–5 items** tapped in sequence (story events, numbers `1–5`, size smallest→biggest, word sentences). |
 | **`spell`** | `{ targetWord, tiles: [string], audioHintWord?, letterSoundKeys: [string] }` | **2–5 letter words** built from shuffled letter tiles. Uses **parent-recorded or shipped computer-generated letter-sound audio** (never `"muh"`/`"buh"`). |
@@ -484,7 +484,7 @@ Stored in IndexedDB database `game-chef-db` (versioned schema):
 
 ### 5.9 Backup, Export & Import Approval Rules (`.json`)
 - **Single-game export** OR **Full family backup** (all profiles, games, progress, sticker books, and voice clips).
-- **Voice recordings toggle:** Included **by default** in full backups `[Design Choice]` (still toggleable ON/OFF for single-game exports and backups).
+- **Voice recordings toggle:** Included **by default** in full family backups (`OFF` by default for single-game exports so families don't accidentally share their voices when sending a game to a friend — still toggleable ON/OFF for both) `[Design Choice]`.
   - When **OFF**: lightweight `.json` file (KB range).
   - When **ON**: embeds voice clips (child everyday lines, game/boss lines, and family phoneme clips) as base64 data URIs with `mimeType`, `scope`, and `slotKey` inside `"voiceClips"` (showing an estimated file size before saving, e.g., *"~1.4 MB with your voice recordings"*).
 - **Import approval gate:**
@@ -586,7 +586,7 @@ Every rule below marks whether it comes from the **verified research guides** or
 - **No countdown timers** on any question—calm "think time" prevents impulsive guessing.
 
 ### 7.4 Mastery, Practice Rounds, No-Repeat Deck & Earned Boss Battles
-- **Level Mastery:** **`13` first-try right out of the last `15`** `[Design Choice]` — tracked as a sliding window of booleans (`firstTryWindow`, max length 15).
+- **Level Mastery:** **`13` first-try right out of the last `15`** `[Design Choice]` — tracked as a sliding window of booleans (`firstTryWindow`, max length 15). **Once a level is mastered, it stays mastered and its boss stays permanently unlocked**—even if the child later taps **Practice First** and misses several questions.
 - **Practice Round Length:** **`10` questions** `[Design Choice]` per round—mostly the current level; in Phase 1b+, blended with **~20% review** (2 questions) from previously mastered levels when available, to reinforce retention without topic-switching chaos.
 - **Use every question once before repeating any:** Every level has **at least 15 different questions** (or generated equivalents). The engine deals through every unused question in the level before repeating any—preventing a child from passing `13/15` by memorizing a tiny pool. Once all questions have been seen, the next shuffle avoids back-to-back duplicates and slightly favors previously missed items.
 - **Boss Battle Rules (`boss-quest`) — Deliberate Exception to Section 7.3:**
@@ -610,7 +610,7 @@ Every rule below marks whether it comes from the **verified research guides** or
 
 ### 7.6 Touch-to-Count, Subitizing & Wrong-Choice Rules
 - **Counting (`count` & `give`):** Touching each item highlights it with a soft chime/pulse. **Never show a running total on screen** (`MATH.md` — the child does the counting). In `count`, the child may also **tap an answer choice directly** without being forced to tap every item (supports instant subitizing for 1–3 items). On a 2nd miss in lessons/practice, the app-written walkthrough counts each item aloud slowly.
-- **Wrong choices:** **Max 3 choices** (`GENERAL.md`). Distractors must be **close to the right answer** and **on both sides** when numeric (e.g., for `5`, offer `4, 5, 6`), displayed in **random order** every time.
+- **Wrong choices:** **Max 3 choices** (`GENERAL.md`). Numeric distractors must be **close to the right answer** and **varied across lowest, middle, and highest roughly equally** across a level (e.g., for `5`, mix `[3, 4, 5]`, `[4, 5, 6]`, and `[5, 6, 7]` so a child can't guess the middle number without counting), displayed in **random order** every time.
 - **Number lists:** Linear paths starting at **`1`** (not `0`, `MATH.md`).
 
 ### 7.7 Parent Reads / Co-Play Mode & Parent Confirmation
@@ -632,7 +632,7 @@ The **Checker** (`js/engine/checker.js`) is a pure, deterministic, unit-tested m
 | Code | What it catches | Plain-English Message Example |
 |---|---|---|
 | `INVALID_JSON` | Broken/unparseable JSON | *"That didn't paste as clean game code. Try copying the whole code block again."* |
-| `MISSING_REQUIRED` | Missing `schemaVersion`, `id`, `title`, `mode`, `world`, `phases` (min 1), `levels` (min 1), `items` (or `generate` on supported number levels), `speak`, `hint`, `why`, or `lesson` (no upper cap on phases/levels; `walkthrough` is **not** accepted/required from AI) | *"Level 'First Sounds' is missing its hint for question 3."* |
+| `MISSING_REQUIRED` | Missing `schemaVersion`, `id`, `title`, `mode`, `world`, `phases` (min 1), `levels` (min 1), `items` (or `generate` on supported number levels), `speak`, `hint`, `why`, or `lesson` (no upper cap on phases/levels; if the AI accidentally includes a `walkthrough` field, strip it silently rather than blocking—the app writes all walkthroughs itself) | *"Level 'First Sounds' is missing its hint for question 3."* |
 | `BAD_ENUM` | Unknown `mode`, `world`, `scene`, `storyStyle`, `subject`, or `level.type` | *"This game uses world 'volcano', which isn't in the kit. Pick one of the 10 worlds."* |
 | `UNSUPPORTED_IN_BUILD` | Valid v1 feature not yet active in the current build (e.g., in Phase 1a: anything outside `Boss Quest`, `jungle`, `pick`, `count`, or more than 1 level per game; in Phase 1b: Phase 2 modes, worlds, or level types) | *"Story Mode isn't available yet in this test! Ask the AI to rebuild this one as Boss Quest in Jungle world."* |
 | `MISSING_PICTURE` | A picture item/choice has neither a valid catalog `artKey`, a valid `shape`, nor a backup `emoji` (never fall back to a word card for a pre-reader!) | *"Question 'First Sound /s/' uses picture 'muddy-seal' which isn't in the picture list and has no backup emoji."* |
@@ -818,20 +818,20 @@ Because the app is a **100% static, offline-first web bundle with zero build ste
 Everything above is specified once for the **full app**. We build and release it in four clear stages—keeping the first test as small as possible so we learn whether parents love making games right away:
 
 ### Phase 1a: First Test *(Smallest thing a parent can make and a child can play)*
-- **Scope:** One child profile, one world (`jungle`), **Boss Quest** only, **one level per game** (parents can make as many separate games as they like).
+- **Scope:** One child profile, one world (`jungle`), **Boss Quest** only, **one level per game** (parents can make as many separate games as they like; hide the `"Both"` subject option in 1a since one level teaches one skill), hosted on a permanent HTTPS URL (**GitHub Pages**) so tablet mic recording and device storage stay stable.
 - **Two level types:** `pick` and `count` (with `generate` support for `count` so levels easily have 15+ different questions).
-- **Full v1 schema & Checker** (flags features outside 1a with `UNSUPPORTED_IN_BUILD`, enforces ≥15 different questions, picture → emoji → block rule, math checks, plain-text rendering everywhere).
-- **Testing consult flow:** Copy instructions (clearly telling the AI only Boss Quest, `jungle`, `pick`, `count`, and 1 level per game are available), paste game JSON, Checker, Visual Parent Review & mandatory approval gate (including approval gate on imported games).
+- **Full v1 schema & Checker** (flags features outside 1a—including programmatic `shape` geometry—with `UNSUPPORTED_IN_BUILD`, enforces ≥15 different questions, picture → emoji → block rule, math checks, forgiving JSON cleanup for harmless slips, plain-text rendering everywhere).
+- **Testing consult flow:** Copy instructions (filtering the guide's Building Blocks section so the AI sees only Boss Quest, `jungle`, `pick`, `count`, and 1 level per game), paste game JSON, Checker, Visual Parent Review & mandatory approval gate (including approval gate on imported games).
 - **Voice Studio:** Child everyday lines (reused across games), per-boss lines shown beside that boss's name & picture, and family letter sounds recorded **one tap at a time** (with pre-generated computer phoneme clips shipped as default; **no sound splitter in 1a**).
-- **Core teaching & boss loop:** 3-step lesson, 1st-miss hints, 2nd-miss **app-written walkthroughs**, 10-question no-repeat rounds, `13/15` mastery, and **one boss unlocked by mastering the level** (no world map; no hints/walkthroughs in boss battle; painless 3-miss loss + instant **Try Again**).
-- **Safety, storage & time:** Parent PIN with kid-proof Forgot PIN, `navigator.storage.persist()`, basic backup & restore (voice clips included by default in full backup) + quiet **Back up now** card, and a **simple daily time limit** (per `VISION.md`), plus offline PWA and `node --test` suite.
+- **Core teaching & boss loop:** 3-step lesson, 1st-miss hints, 2nd-miss **app-written walkthroughs**, 10-question no-repeat rounds, sticky `13/15` mastery, and **one boss unlocked by mastering the level** (no world map; no hints/walkthroughs in boss battle; painless 3-miss loss + instant **Try Again**).
+- **Safety, storage & time:** Parent PIN with kid-proof Forgot PIN, `navigator.storage.persist()`, basic backup & restore (voice clips **ON** by default in full backups, **OFF** by default in single-game exports) + quiet **Back up now** card, and a **simple daily time limit** (per `VISION.md`), plus offline PWA (PNG + SVG icons) and `node --test` suite.
 
 ### Phase 1b: The Demo *(Build only if parents want to make a second game)*
 - Everything else from the demo vision:
-  - Sibling child profiles (quick switcher behind PIN in Parent Studio)
+  - Sibling child profiles (quick switcher behind PIN in Parent Studio) and `"Both"` subject option for multi-level games
   - Games with multiple levels & phases, **Placement Warm-Up** (starting one level before the first miss), **mini-bosses**, and the **World Map**
   - Two more level types: **`sort`** and **`spell`**
-  - Two more worlds: **`tracks`** and **`space`** (plus Stitch art pass per Section 9.3)
+  - Two more worlds: **`tracks`** and **`space`** (plus Stitch art pass per Section 9.3 and programmatic SVG geometry shapes `js/ui/shapes.js`)
   - Review questions from earlier mastered levels (~20%) and **`4/5` helper-picture fading**
   - **Progress & Missed Items screen (`P9`)** and **Tweak or Grow (`kind: "update"` delta loop)**
   - **Sticker Book (`C9`)**

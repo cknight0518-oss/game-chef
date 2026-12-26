@@ -24,8 +24,8 @@ Open and follow the matching skill file before starting work in that area:
 | **Phase 1a (First Test)** | [`offline-pwa-and-indexeddb`](.agents/skills/offline-pwa-and-indexeddb/SKILL.md) | `sw.js`, `manifest.webmanifest`, `js/db.js`, backups/imports |
 | **Phase 1a (First Test)** | [`tablet-zero-scroll-qa`](.agents/skills/tablet-zero-scroll-qa/SKILL.md) | Child screens, `C5` zero-scroll CSS, touch targets, viewport QA |
 | **Phase 1a (First Test)** | [`ai-prompt-reliability-qa`](.agents/skills/ai-prompt-reliability-qa/SKILL.md) | Copy/Paste consultant prompts, JSON extraction, prompt tests |
-| **Phase 1a (First Test)** | [`stitch-art-and-svg-catalog`](.agents/skills/stitch-art-and-svg-catalog/SKILL.md) | `jungle` world, `catalog.json`, styled emoji frames, `shapes.js`, `pictureOnly` review rule |
-| **Phase 1b (Demo & Art)** | [`stitch-art-and-svg-catalog`](.agents/skills/stitch-art-and-svg-catalog/SKILL.md) | `tracks`/`space` worlds, Stitch storybook art drop-ins, `PRECACHE` updates |
+| **Phase 1a (First Test)** | [`stitch-art-and-svg-catalog`](.agents/skills/stitch-art-and-svg-catalog/SKILL.md) | `jungle` world, `catalog.json`, styled emoji frames, `pictureOnly` review rule |
+| **Phase 1b (Demo & Art)** | [`stitch-art-and-svg-catalog`](.agents/skills/stitch-art-and-svg-catalog/SKILL.md) | `tracks`/`space` worlds, Stitch storybook art drop-ins, `shapes.js`, `PRECACHE` updates |
 | **Phase 1b (Demo & Art)** | [`ai-prompt-reliability-qa`](.agents/skills/ai-prompt-reliability-qa/SKILL.md) | `kind: "update"` delta prompts & cross-model QA |
 | **Phase 2 (Full App)** | [`browser-ai-provider-adapters`](.agents/skills/browser-ai-provider-adapters/SKILL.md) | Built-In AI Chat, `[the child]` scrubber, auto-fix loop *(re-verify provider terms first)* |
 | **Later (Play Store)** | [`capacitor-android-and-families-policy`](.agents/skills/capacitor-android-and-families-policy/SKILL.md) | Capacitor `.aab` packaging *(re-verify Play Families Policy & `targetSdk` first)* |

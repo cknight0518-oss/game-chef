@@ -11,7 +11,7 @@ description: Use when implementing or debugging zero-build static PWAs, Service 
 
 - Use **relative `./` paths** in both `manifest.webmanifest` (`start_url: "./"`, `scope: "./"`) and `sw.js` `PRECACHE` so root and subpath hosting (e.g., GitHub Pages) both work.
 - Use a versioned cache name (`game-chef-v1`), deleting old caches in `activate`. Zero external runtime requests (no CDN scripts or Google Fonts).
-- `cache.addAll(PRECACHE)` is atomic (one 404 aborts install). Add a `node --test` check verifying every `PRECACHE` path exists on disk.
+- `cache.addAll(PRECACHE)` is atomic (one 404 aborts install). Add a two-way `node --test` check verifying every `PRECACHE` path exists on disk **and** every runtime app file (`index.html`, `manifest.webmanifest`, `css/`, `js/`, `assets/`, required `docs/`) is listed in `PRECACHE`. Include both PNG (`192x192`, `512x512`, `apple-touch-icon.png`) and SVG app icons in `manifest.webmanifest`.
 - Match navigations with `caches.match('./index.html', { ignoreSearch: true }).then(r => r || fetch(e.request))` so query params (`?source=pwa`) still load offline and cold cache misses recover cleanly.
 - **Controlled updates:** Do **not** call `skipWaiting()` unconditionally in `install` (mixing old/new ES modules mid-session breaks). Post `'SKIP_WAITING'` from Parent Studio when idle, then reload on `controllerchange`.
 - **Safari `206 Range` audio quirk:** Play precached audio via `fetch()` + `AudioContext.decodeAudioData()`, not `<audio src="...">`.
@@ -29,7 +29,7 @@ description: Use when implementing or debugging zero-build static PWAs, Service 
 
 - **Decouple pure serialization/validation from IDB I/O** (inject reader/writer callbacks) so `test/backup.test.js` runs in pure `node --test` with an in-memory adapter.
 - Use **chunked `0x8000` `String.fromCharCode`** for `btoa` (avoids stack overflow on clips >64 KB) and a **codec-preserving regex** (`^data:([^,]*);base64,(.+)$`). Decode synchronously **before** opening the atomic `readwrite` transaction.
-- Strip local API keys (`aiKeyEncryptedOrLocal`) on export. Include voice clips **ON by default** in full backups (toggleable; show estimated MB and amber warning if >5 MB).
+- Strip local API keys (`aiKeyEncryptedOrLocal`) on export. Include voice clips **ON by default** in full family backups and **OFF by default** in single-game exports (toggleable for both; show estimated MB and amber warning if >5 MB).
 - On **any import containing voice clips** (single-game or full backup), verify clips with `decodeAudioData(ab.slice(0))` before writing and flag incompatible cross-OS clips gracefully instead of failing silently.
 - **Two distinct import modes — NEVER call `store.clear()` on single-game import:**
   1. **Single-game import:** Validate via Checker, ask before overwriting an existing game ID, write **only** that game (+ its voice clips), and **force `status: "needs-review"`, `approvedAt: null`, `approvedHash: null`** so children cannot see or play it until approved.

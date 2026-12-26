@@ -9,10 +9,10 @@ description: Use when writing, editing, or testing AI consultant prompts, Copy/P
 
 ## Prompt Assembly Contract (`js/ai/prompt-builder.js`)
 
-- **Build Availability Block at both top and bottom** so models never forget active phase limits:
-  - **Phase 1a:** `Boss Quest`, `jungle` world, `pick` & `count` only, **1 level per game**.
-  - **Phase 1b:** adds `tracks`/`space`, `sort`/`spell`, and multi-level games (no artificial `2–4` phase/level cap).
-- **Selective cheat sheets only:** Always include `docs/AI_CONSULTANT_GUIDE.md` + `docs/cheatsheets/GENERAL.md`, plus **only** `READING.md` and/or `MATH.md` for chosen subject(s). Never load the 3 full research guides.
+- **Build Availability Block at both top and bottom — and filter `AI_CONSULTANT_GUIDE.md` §3 ("Kit Building Blocks")** to list only active capabilities so models never receive conflicting world/mode/level lists:
+  - **Phase 1a:** `Boss Quest`, `jungle` world, `pick` & `count` only, **1 level per game**, single subject (`reading` or `math` — hide `both` in 1a), no `shape` geometry yet.
+  - **Phase 1b:** adds `tracks`/`space`, `sort`/`spell`, `shapes.js`, `"Both"` subject, and multi-level games (no artificial `2–4` phase/level cap).
+- **Selective cheat sheets only:** Always include `docs/AI_CONSULTANT_GUIDE.md` (with §3 filtered to active capabilities) + `docs/cheatsheets/GENERAL.md`, plus **only** `READING.md` and/or `MATH.md` for chosen subject(s). Never load the 3 full research guides.
 - Reference the schema inline as *"the schema section below"*—never reference a missing `MAKE_A_GAME.md`.
 
 ## Rules to Enforce & Verify in AI Output
@@ -23,7 +23,7 @@ description: Use when writing, editing, or testing AI consultant prompts, Copy/P
 | Privacy & `{name}` | Remind parent not to share real name/school. Put `{name}` inside JSON only—**never show `{name}` code syntax to parents in conversation**. |
 | Level sizing | **≥ 15 different questions** per level (ask for **~18** so parents can delete a few; duplicate = same prompt + right answer + choice set). No `2–4` phase/level ceiling in Phase 1b+. |
 | Number `generate` | For `count`/`give`/`missing`, use `{ from, to, artKeys }` with `(to - from + 1) * artKeys.length >= 15` (e.g., `1–5` needs **≥ 3 `artKeys`**). |
-| No `walkthrough` | App writes 2nd-miss walkthroughs. AI **must never** output a `walkthrough` field. |
+| No `walkthrough` | App writes 2nd-miss walkthroughs. Prompt tells AI not to output `walkthrough`; if the AI includes one anyway, Checker strips it silently rather than blocking the parent. |
 | Sound tags | Use `[sound:s]` for spoken letter sounds (e.g., `"Listen: [sound:s]. Sun starts with [sound:s]."`). Never write raw `/s/` or `"Sss-un!"`. |
 | Spoilers & math | Set `answerSpoken: true` when intentionally speaking the answer aloud (e.g., *"Tap said"*); never flag `spell`; require `mathCheck` on arithmetic `pick` items. |
 | Pictures & bosses | Catalog `artKey` or backup `emoji` (never word cards for pre-readers). Each boss's `introLine`, `winLine` (**child wins**), and `kindLossLine` must match **that boss's own name**. |
@@ -37,9 +37,9 @@ description: Use when writing, editing, or testing AI consultant prompts, Copy/P
 
 ## Cross-Model QA Checklist & Extraction
 
-Test fresh sessions in **ChatGPT, Claude, and Gemini** and paste every output straight through `js/engine/checker.js`:
+Test fresh sessions in **ChatGPT, Claude, and Gemini** right after building the prompt builder (before UI screens) and paste every output straight through `js/engine/checker.js`:
 1. **Vague opener test** (*"make a math game for my 5yo"*): asks 2–3 warm questions, does **not** dump JSON prematurely.
-2. **Fence & syntax extractor:** Pull the first fenced ```` ```json ```` block even with chatty surrounding prose; reject trailing commas, `//` comments, smart quotes, or unescaped truncation cleanly with a plain-English message.
+2. **Forgiving fence & syntax extractor:** Pull the first fenced ```` ```json ```` block even with chatty surrounding prose; auto-clean harmless AI slips (trailing commas, `//` line comments, smart quotes, Gemini escaped `\_`) before parsing, and reject genuinely broken or truncated JSON cleanly with a plain-English `INVALID_JSON` message.
 3. **Model-specific quirks:** Watch for Gemini escaping underscores (`\_`) or omitting fences, Claude over-explaining before JSON, and ChatGPT truncating long arrays (why `generate` and `~18` items matter).
 4. **Update test (Phase 1b):** *"Add one harder level; fix question 2 in Level 1"* → returns `kind: "update"` with stable IDs and no full-game re-dump.
 
