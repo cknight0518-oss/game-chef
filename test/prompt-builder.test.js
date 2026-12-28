@@ -261,6 +261,53 @@ test('buildConsultantPrompt schema skeleton JSON parses cleanly and passes Check
   }
 });
 
+test('buildConsultantPrompt schema section lists required per-item fields', () => {
+  const docs = loadDocs();
+  const catalog = loadCatalog();
+
+  for (const subject of ['reading', 'math']) {
+    const prompt = buildConsultantPrompt({ subject, capabilities: CAPABILITIES, docs, catalog });
+    const schemaSection = extractSchemaSection(prompt);
+    const bullet = schemaSection.match(/^- \*\*Required fields on every explicit item[\s\S]*$/m);
+    assert.ok(bullet, `${subject}: expected required per-item fields bullet`);
+    for (const field of ['`id`', '`speak`', '`hint`', '`why`', '`data`']) {
+      assert.ok(bullet[0].includes(field), `${subject}: missing required field ${field} in item bullet`);
+    }
+  }
+});
+
+test('buildConsultantPrompt math numeric choice examples cover lowest, middle, and highest slots', () => {
+  const docs = loadDocs();
+  const catalog = loadCatalog();
+  const prompt = buildConsultantPrompt({ subject: 'math', capabilities: CAPABILITIES, docs, catalog });
+  const schemaSection = extractSchemaSection(prompt);
+  const fence = schemaSection.match(/```json\r?\n([\s\S]*?)```/);
+  assert.ok(fence, 'expected math example skeleton json fence');
+  const parsed = JSON.parse(fence[1]);
+  const lesson = parsed.phases[0].levels[0].lesson;
+
+  const lessonPositions = ['watch', 'together', 'yourTurn'].map((step) => {
+    const data = lesson[step].item.data;
+    const sorted = [...data.choices].sort((a, b) => a - b);
+    return sorted.indexOf(data.targetCount);
+  });
+
+  const pickSnippetMatch = schemaSection.match(/For an arithmetic `pick` item[\s\S]*?`(\{[^\n]+\})`\.\)\*/);
+  assert.ok(pickSnippetMatch, 'expected arithmetic pick snippet JSON');
+  const pickSnippet = JSON.parse(pickSnippetMatch[1]);
+  const numericLabels = pickSnippet.choices.map((c) => Number(c.label)).sort((a, b) => a - b);
+  const correctChoice = pickSnippet.choices.find((c) => c.isCorrect === true);
+  const pickPosition = numericLabels.indexOf(Number(correctChoice.label));
+
+  const positions = [...lessonPositions, pickPosition];
+  for (const expectedSlot of [0, 1, 2]) {
+    assert.ok(
+      positions.includes(expectedSlot),
+      `expected slot ${expectedSlot} in math numeric example positions ${JSON.stringify(positions)}`,
+    );
+  }
+});
+
 test('buildReplacementPrompt asks for exact shortfall plus spares with schema rules', () => {
   const prompt = buildReplacementPrompt({
     levelTitle: 'First Sounds: s, m, f',

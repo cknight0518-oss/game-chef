@@ -237,7 +237,7 @@ function buildExampleSkeleton({ subject, capabilities }) {
             item: {
               id: 'lesson-watch',
               speak: 'How many eggs do you see?',
-              data: { artKey: 'egg', targetCount: 3, layout: 'scattered', choices: [2, 3, 4] },
+              data: { artKey: 'egg', targetCount: 3, layout: 'scattered', choices: [3, 4, 5] },
             },
           },
           together: {
@@ -399,6 +399,7 @@ function buildSchemaSection({ subject, capabilities, catalogItems }) {
     '',
     '### Level Size, Choice Balance & Validation Rules',
     `- Target **~${targetItems}** different questions per level (**minimum ${minItems} unique**; two items count as duplicates if they share the same normalized prompt, right answer, and choice set).`,
+    '- **Required fields on every explicit item in `items`:** `id` (unique string within the level), `speak` (spoken plain-text prompt), `hint` (1st-miss nudge that never gives away the answer), `why` (short reason shown/spoken after every completed question), and `data` (matching the level type payload).',
     supportsCountGenerate
       ? `- For \`count\` levels, prefer the compact \`generate\` object \`{ "from": 1, "to": 5, "artKeys": [...] }\` with integers \`1..20\`, valid catalog keys, and \`(to - from + 1) * artKeys.length >= ${minItems}\` (e.g., 1–5 needs at least 3 distinct \`artKeys\`; 3–10 needs at least 2). Omit \`items\` when using \`generate\`. For explicit \`count\` \`items\`, set \`data: { artKey?, emoji?, targetCount, layout: "scattered" | "line" | "grid", choices: [2–3 unique integers 1..20 including targetCount] }\`.`
       : '- Supply explicit `items` matching each level type payload.',
@@ -433,7 +434,7 @@ function buildSchemaSection({ subject, capabilities, catalogItems }) {
   if (subject === 'math') {
     rules.push(
       '',
-      '*(For an arithmetic `pick` item instead of `count`, set `data` like `{ "promptDisplay": "2 + 1", "mathCheck": { "op": "+", "a": 2, "b": 1, "answer": 3 }, "choices": [{ "id": "c1", "label": "2", "isCorrect": false }, { "id": "c2", "label": "3", "isCorrect": true }, { "id": "c3", "label": "4", "isCorrect": false }] }`.)*',
+      '*(For an arithmetic `pick` item instead of `count`, set `data` like `{ "promptDisplay": "2 + 1", "mathCheck": { "op": "+", "a": 2, "b": 1, "answer": 3 }, "choices": [{ "id": "c1", "label": "3", "isCorrect": true }, { "id": "c2", "label": "4", "isCorrect": false }, { "id": "c3", "label": "5", "isCorrect": false }] }`.)*',
     );
   }
 
