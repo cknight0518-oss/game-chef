@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Snake">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M84 82 C98 82 106 72 104 60 C98 68 90 70 80 70 Z" fill="#5da050"/>
+    <path d="M36 92 C18 92 18 68 44 68 C74 68 92 64 92 82 C92 98 56 102 36 92 Z" fill="#63a655"/>
+    <path d="M30 78 C20 56 44 46 66 50 C84 54 90 66 78 76 C64 86 38 86 30 78 Z" fill="#7bc066"/>
+    <path d="M38 66 C48 64 56 58 60 50" fill="none" stroke="#457d3b" stroke-width="5" stroke-dasharray="1 11"/>
+    <ellipse cx="64" cy="36" rx="20" ry="15" fill="#82ca6b"/>
+    <path d="M44 37 L30 39 L24 34 M30 39 L24 44" fill="none" stroke="#df5e5e" stroke-width="3"/>
+    <circle cx="56" cy="32" r="4.5" fill="#fffdf7"/>
+    <circle cx="55" cy="32" r="2.2" fill="#2f2b26" stroke="none"/>
+    <circle cx="71" cy="32" r="4.5" fill="#fffdf7"/>
+    <circle cx="70" cy="32" r="2.2" fill="#2f2b26" stroke="none"/>
+    <path d="M54 42 Q62 47 70 42" fill="none" stroke="#2f2b26" stroke-width="3"/>
+    <circle cx="80" cy="83" r="4" fill="#4f8b43" stroke="none"/>
+    <circle cx="56" cy="89" r="3.5" fill="#4f8b43" stroke="none"/>
+  </g>
+</svg>

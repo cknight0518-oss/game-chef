@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Dino">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="44" y="76" width="14" height="26" rx="6" fill="#5da66b"/>
+    <rect x="68" y="76" width="14" height="26" rx="6" fill="#5da66b"/>
+    <path d="M84 74 C98 76 108 66 110 56 C102 62 92 64 82 62" fill="#6ebd7b"/>
+    <path d="M34 62 C34 44 26 30 34 20 C42 12 58 14 60 26 C62 36 50 40 50 50 C50 54 84 50 86 72 C88 86 34 90 34 62 Z" fill="#6ebd7b"/>
+    <path d="M40 78 C54 88 74 88 82 78 C72 80 54 80 40 78 Z" fill="#dcecb2" stroke="none"/>
+    <circle cx="48" cy="24" r="3" fill="#2f2b26" stroke="none"/>
+    <path d="M48 31 Q54 35 58 30" fill="none" stroke="#2f2b26" stroke-width="2.8"/>
+    <circle cx="62" cy="60" r="4" fill="#4f945c" stroke="none"/>
+    <circle cx="74" cy="66" r="3.5" fill="#4f945c" stroke="none"/>
+  </g>
+</svg>

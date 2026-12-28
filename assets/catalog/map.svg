@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Map">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 32 L44 22 L76 34 L104 24 V86 L76 96 L44 84 L16 94 Z" fill="#f6e6be"/>
+    <path d="M44 22 L76 34 V96 L44 84 Z" fill="#e9d39d" stroke="none"/>
+    <line x1="44" y1="22" x2="44" y2="84" stroke="#2f2b26" stroke-width="3"/>
+    <line x1="76" y1="34" x2="76" y2="96" stroke="#2f2b26" stroke-width="3"/>
+    <path d="M24 52 C32 42 40 42 42 54 C36 62 24 64 24 52 Z" fill="#81b973" stroke="#4f8043" stroke-width="2.5"/>
+    <path d="M62 76 C54 64 68 50 56 38" fill="none" stroke="#6aaed6" stroke-width="7" opacity="0.9"/>
+    <path d="M30 74 Q48 68 62 56 T86 48" fill="none" stroke="#8a5a3c" stroke-width="3.5" stroke-dasharray="6 6"/>
+    <path d="M82 40 L96 54 M96 40 L82 54" stroke="#df5745" stroke-width="6"/>
+  </g>
+</svg>

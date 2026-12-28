@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Seal">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 88 C16 80 18 68 28 72 C34 74 34 86 24 88 Z" fill="#6f8799"/>
+    <path d="M90 92 C104 94 108 82 96 76 C88 72 84 84 90 92 Z" fill="#6f8799"/>
+    <path d="M28 84 C32 48 48 24 68 26 C88 28 94 52 94 82 C94 94 34 98 28 84 Z" fill="#8fa7b8"/>
+    <ellipse cx="64" cy="70" rx="22" ry="22" fill="#c7d6e0" stroke="none"/>
+    <path d="M48 82 C38 88 32 96 42 98 C50 99 58 92 60 84 Z" fill="#7790a2"/>
+    <circle cx="58" cy="40" r="3.5" fill="#2f2b26" stroke="none"/>
+    <circle cx="76" cy="40" r="3.5" fill="#2f2b26" stroke="none"/>
+    <ellipse cx="67" cy="50" rx="14" ry="9" fill="#eef4f7"/>
+    <ellipse cx="67" cy="46" rx="5" ry="3.5" fill="#2f2b26" stroke="none"/>
+    <path d="M60 53 Q67 59 74 53" fill="none" stroke="#2f2b26" stroke-width="3"/>
+    <line x1="56" y1="50" x2="40" y2="48" stroke="#2f2b26" stroke-width="2.5"/>
+    <line x1="56" y1="54" x2="42" y2="57" stroke="#2f2b26" stroke-width="2.5"/>
+    <line x1="78" y1="50" x2="94" y2="48" stroke="#2f2b26" stroke-width="2.5"/>
+    <line x1="78" y1="54" x2="92" y2="57" stroke="#2f2b26" stroke-width="2.5"/>
+  </g>
+</svg>

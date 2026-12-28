@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Rock">
+<g stroke="#2f2b26" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 82 L24 46 L52 30 L86 38 L104 66 L96 88 H24 Z" fill="#9ea3a1"/>
+    <path d="M24 46 L52 30 L68 54 L42 66 Z" fill="#b9bfbc" stroke="none"/>
+    <path d="M68 54 L86 38 L104 66 L78 76 Z" fill="#828987" stroke="none"/>
+    <path d="M18 86 Q28 74 36 88 Q44 76 52 88 Z" fill="#63ab58" stroke-width="3"/>
+    <path d="M40 42 L56 34" fill="none" stroke="#dbe0de" stroke-width="4"/>
+  </g>
+</svg>

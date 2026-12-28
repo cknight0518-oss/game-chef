@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Bat">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M42 54 C24 38 10 46 8 64 Q18 60 22 70 Q32 64 38 74 Q44 68 48 66 Z" fill="#6f5a87"/>
+    <path d="M78 54 C96 38 110 46 112 64 Q102 60 98 70 Q88 64 82 74 Q76 68 72 66 Z" fill="#6f5a87"/>
+    <path d="M46 42 L44 22 L56 36 Z" fill="#816b9c"/>
+    <path d="M74 42 L76 22 L64 36 Z" fill="#816b9c"/>
+    <ellipse cx="60" cy="60" rx="20" ry="26" fill="#816b9c"/>
+    <ellipse cx="60" cy="68" rx="12" ry="13" fill="#cfc1de" stroke="none"/>
+    <circle cx="52" cy="51" r="4.5" fill="#fffdf7"/>
+    <circle cx="52" cy="51" r="2.2" fill="#2f2b26" stroke="none"/>
+    <circle cx="68" cy="51" r="4.5" fill="#fffdf7"/>
+    <circle cx="68" cy="51" r="2.2" fill="#2f2b26" stroke="none"/>
+    <path d="M53 60 Q60 66 67 60" fill="none" stroke="#2f2b26" stroke-width="3"/>
+  </g>
+</svg>

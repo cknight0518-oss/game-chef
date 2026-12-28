@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Sock">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-12 60 60)">
+    <path d="M46 18 H78 V62 C78 72 72 78 64 82 L44 92 C31 99 21 88 26 76 C29 69 37 66 46 60 Z" fill="#fff4e0"/>
+    <path d="M46 18 H78 V32 H46 Z" fill="#5aa9a0"/>
+    <line x1="54" y1="18" x2="54" y2="32" stroke="#3c7f77" stroke-width="3"/>
+    <line x1="62" y1="18" x2="62" y2="32" stroke="#3c7f77" stroke-width="3"/>
+    <line x1="70" y1="18" x2="70" y2="32" stroke="#3c7f77" stroke-width="3"/>
+    <path d="M46 42 H78 V50 H46 Z" fill="#eb735b"/>
+    <path d="M46 56 H78 V62 H46 Z" fill="#f4b942"/>
+    <path d="M62 66 C74 66 78 74 71 80 C65 85 57 83 55 75 Z" fill="#eb735b"/>
+    <path d="M36 70 C28 73 23 82 28 90 C32 95 40 94 46 90 Z" fill="#5aa9a0"/>
+  </g>
+</svg>

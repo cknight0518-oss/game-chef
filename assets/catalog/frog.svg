@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Frog">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 82 C16 82 14 96 28 96 H42" fill="#63b053"/>
+    <path d="M90 82 C104 82 106 96 92 96 H78" fill="#63b053"/>
+    <ellipse cx="60" cy="66" rx="36" ry="28" fill="#77c662"/>
+    <circle cx="40" cy="36" r="14" fill="#77c662"/>
+    <circle cx="80" cy="36" r="14" fill="#77c662"/>
+    <circle cx="40" cy="35" r="8" fill="#fffdf7"/>
+    <circle cx="40" cy="35" r="4" fill="#2f2b26" stroke="none"/>
+    <circle cx="80" cy="35" r="8" fill="#fffdf7"/>
+    <circle cx="80" cy="35" r="4" fill="#2f2b26" stroke="none"/>
+    <ellipse cx="60" cy="76" rx="22" ry="15" fill="#dff0b6" stroke="none"/>
+    <circle cx="34" cy="60" r="5" fill="#f39886" opacity="0.6" stroke="none"/>
+    <circle cx="86" cy="60" r="5" fill="#f39886" opacity="0.6" stroke="none"/>
+    <path d="M38 59 Q60 72 82 59" fill="none" stroke="#2f2b26" stroke-width="3.5"/>
+    <rect x="44" y="84" width="10" height="14" rx="5" fill="#63b053"/>
+    <rect x="66" y="84" width="10" height="14" rx="5" fill="#63b053"/>
+  </g>
+</svg>

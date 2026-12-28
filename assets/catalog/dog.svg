@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Dog">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="24" cy="58" rx="13" ry="25" transform="rotate(14 24 58)" fill="#8a5a38"/>
+    <ellipse cx="96" cy="58" rx="13" ry="25" transform="rotate(-14 96 58)" fill="#8a5a38"/>
+    <ellipse cx="60" cy="60" rx="34" ry="33" fill="#c98e57"/>
+    <ellipse cx="60" cy="73" rx="20" ry="15" fill="#f6e1c2" stroke="none"/>
+    <circle cx="45" cy="51" r="4" fill="#2f2b26" stroke="none"/>
+    <circle cx="75" cy="51" r="4" fill="#2f2b26" stroke="none"/>
+    <path d="M55 76 C55 90 65 90 65 76 Z" fill="#eb7a86"/>
+    <ellipse cx="60" cy="64" rx="8" ry="5.5" fill="#3a2f29" stroke="none"/>
+    <path d="M48 72 Q60 80 72 72" fill="none" stroke="#2f2b26" stroke-width="3"/>
+  </g>
+</svg>

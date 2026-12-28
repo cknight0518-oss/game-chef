@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Hat">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M78 44 Q94 24 102 30 Q92 42 78 52 Z" fill="#f27a54"/>
+    <ellipse cx="60" cy="74" rx="48" ry="18" fill="#ebc77a"/>
+    <path d="M30 68 C30 34 90 34 90 68 Z" fill="#f3d691"/>
+    <path d="M30 61 Q60 72 90 61 V70 Q60 80 30 70 Z" fill="#4f9692"/>
+    <path d="M40 44 Q58 36 74 42" fill="none" stroke="#fff2cf" stroke-width="4" opacity="0.8"/>
+  </g>
+</svg>

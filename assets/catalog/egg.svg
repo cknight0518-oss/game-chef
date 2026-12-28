@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Egg">
+<g stroke="#2f2b26" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 16 C36 16 24 52 24 72 C24 94 40 104 60 104 C80 104 96 94 96 72 C96 52 84 16 60 16 Z" fill="#fbf0d9"/>
+    <path d="M46 34 C36 48 34 64 38 78" fill="none" stroke="#ffffff" stroke-width="7" opacity="0.7"/>
+    <circle cx="74" cy="48" r="5" fill="#d9c098" stroke="none"/>
+    <circle cx="48" cy="78" r="6" fill="#d9c098" stroke="none"/>
+    <circle cx="76" cy="80" r="4" fill="#d9c098" stroke="none"/>
+    <circle cx="62" cy="62" r="3.5" fill="#d9c098" stroke="none"/>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Rug">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="16" y1="36" x2="8" y2="36" stroke="#c98e54" stroke-width="4"/>
+    <line x1="16" y1="52" x2="8" y2="52" stroke="#c98e54" stroke-width="4"/>
+    <line x1="16" y1="68" x2="8" y2="68" stroke="#c98e54" stroke-width="4"/>
+    <line x1="16" y1="84" x2="8" y2="84" stroke="#c98e54" stroke-width="4"/>
+    <line x1="104" y1="36" x2="112" y2="36" stroke="#c98e54" stroke-width="4"/>
+    <line x1="104" y1="52" x2="112" y2="52" stroke="#c98e54" stroke-width="4"/>
+    <line x1="104" y1="68" x2="112" y2="68" stroke="#c98e54" stroke-width="4"/>
+    <line x1="104" y1="84" x2="112" y2="84" stroke="#c98e54" stroke-width="4"/>
+    <rect x="16" y="26" width="88" height="68" rx="6" fill="#d96b52"/>
+    <rect x="24" y="34" width="72" height="52" rx="3" fill="#f5e6c4" stroke="#45827f" stroke-width="4"/>
+    <rect x="33" y="42" width="54" height="36" rx="2" fill="#4f9692" stroke="none"/>
+    <path d="M60 46 L76 60 L60 74 L44 60 Z" fill="#f4b942"/>
+    <circle cx="60" cy="60" r="6" fill="#fff5df" stroke="none"/>
+  </g>
+</svg>

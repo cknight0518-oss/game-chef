@@ -1,0 +1,17 @@
+{
+  "id": "jungle",
+  "name": "Dinosaurs & Jungle",
+  "phase": "1a",
+  "tokens": {
+    "--world-bg": "#edf7e8",
+    "--world-surface": "#fffaf0",
+    "--world-accent": "#2d6a4f",
+    "--world-ink": "#1e3326",
+    "--world-sun": "#f4b942"
+  },
+  "slots": {
+    "bg": "assets/worlds/jungle/bg.svg",
+    "buddy": "assets/worlds/jungle/buddy.svg",
+    "bossDefault": "assets/worlds/jungle/boss-dino.svg"
+  }
+}

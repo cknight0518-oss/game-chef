@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Triceratops">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 72 L10 66 C14 78 22 82 32 80 Z" fill="#46919c"/>
+    <rect x="28" y="74" width="14" height="24" rx="5" fill="#3a7c87"/>
+    <rect x="58" y="74" width="14" height="24" rx="5" fill="#3a7c87"/>
+    <ellipse cx="52" cy="66" rx="30" ry="20" fill="#52a4b0"/>
+    <path d="M62 48 C60 22 88 18 92 44 C94 54 84 62 72 60 Z" fill="#46919c"/>
+    <path d="M75 44 L94 21 L85 48 Z" fill="#fff3d1" stroke-width="3.2"/>
+    <path d="M84 48 L108 35 L91 54 Z" fill="#fff3d1" stroke-width="3.2"/>
+    <path d="M72 44 C94 44 106 54 102 68 C98 78 80 78 72 68 Z" fill="#52a4b0"/>
+    <path d="M97 56 L109 47 L102 62 Z" fill="#fff3d1" stroke-width="3.2"/>
+    <circle cx="84" cy="58" r="3.5" fill="#2f2b26" stroke="none"/>
+    <path d="M82 68 Q90 73 96 68" fill="none" stroke="#2f2b26" stroke-width="2.8"/>
+    <circle cx="48" cy="60" r="3.5" fill="#3a7c87" stroke="none"/>
+    <circle cx="60" cy="64" r="3" fill="#3a7c87" stroke="none"/>
+  </g>
+</svg>
