@@ -139,7 +139,7 @@
         <button id="jump-20-btn" type="button" class="is-alt">Jump to 20-Item Count</button>
         <button id="reset-btn" type="button" class="is-alt">Reset</button>
       </div>
-      <p id="audio-log" class="dev-audio-log">Audio ready (Web Speech fallback)</p>
+      <p id="audio-log" class="dev-audio-log">Audio ready — temporary browser TTS fallback until Task 10's 26 offline pure-phoneme MP3 clips (and parent recordings) land.</p>
     </aside>
 
     <script type="module">
@@ -154,24 +154,32 @@
       const ASSET_BASE = '../';
 
       const PHONEME_HINTS = {
-        s: 'sss',
-        m: 'mmm',
-        f: 'fff',
         a: 'ah',
-        e: 'eh',
-        i: 'ih',
-        o: 'aw',
-        u: 'uh',
-        n: 'nnn',
-        r: 'rrr',
         b: 'buh',
         c: 'kuh',
         d: 'duh',
+        e: 'eh',
+        f: 'fuh',
         g: 'guh',
         h: 'huh',
+        i: 'ih',
+        j: 'juh',
+        k: 'kuh',
+        l: 'luh',
+        m: 'muh',
+        n: 'nuh',
+        o: 'aw',
         p: 'puh',
+        q: 'kwuh',
+        r: 'ruh',
+        s: 'suh',
         t: 'tuh',
-        x: 'ks',
+        u: 'uh',
+        v: 'vuh',
+        w: 'wuh',
+        x: 'eks',
+        y: 'yuh',
+        z: 'zuh',
       };
 
       const appEl = document.getElementById('app');
@@ -185,8 +193,9 @@
       const audioLogEl = document.getElementById('audio-log');
 
       function formatForSpeech(text) {
-        return String(text || '').replace(/\[sound:([^\]]+)\]/gi, (_, rawKey) => {
-          const key = String(rawKey || '').trim().toLowerCase();
+        const re = /\[sound:([^\]]+)\]|\/([a-z]{1,2})\//gi;
+        return String(text || '').replace(re, (_, bracketKey, slashKey) => {
+          const key = String(bracketKey || slashKey || '').trim().toLowerCase();
           return PHONEME_HINTS[key] || key;
         });
       }
