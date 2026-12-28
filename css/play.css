@@ -1,0 +1,916 @@
+/* Game Chef — Zero-Scroll Child Play Shell & Screen Styles (C2, C4, C5, C6) */
+
+/* ============================================================================
+ * 1. Locked 100dvh Zero-Scroll Play Shell
+ * ============================================================================ */
+
+.gc-play-shell {
+  position: relative;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  box-sizing: border-box;
+  padding:
+    max(10px, env(safe-area-inset-top))
+    max(12px, env(safe-area-inset-right))
+    max(10px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  background-color: var(--world-bg);
+  color: var(--world-ink);
+  isolation: isolate;
+}
+
+.gc-play-shell > *,
+.gc-play-shell main,
+.gc-stage,
+.gc-stage > *,
+.gc-pick-stage,
+.gc-count-stage,
+.gc-choice-grid,
+.gc-count-field,
+.gc-hub-main,
+.gc-boss-main,
+.gc-lesson-stage {
+  min-height: 0;
+  min-width: 0;
+}
+
+.gc-world-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.24;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ============================================================================
+ * 2. Preschool Touch Ergonomics & Buttons
+ * ============================================================================ */
+
+.gc-btn,
+.gc-icon-btn,
+.gc-choice-btn,
+.gc-count-item,
+.gc-hub-card-btn {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-border);
+  background-color: var(--world-surface);
+  color: var(--world-ink);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  box-shadow: var(--shadow-card);
+  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.gc-btn:active,
+.gc-icon-btn:active,
+.gc-choice-btn:active,
+.gc-count-item:active,
+.gc-hub-card-btn:active {
+  transform: scale(0.97);
+}
+
+.gc-btn:disabled,
+.gc-icon-btn:disabled,
+.gc-choice-btn:disabled,
+.gc-count-item:disabled,
+.gc-hub-card-btn:disabled {
+  cursor: default;
+  opacity: 0.65;
+  transform: none;
+}
+
+.gc-play-shell button svg,
+.gc-play-shell button img,
+.gc-play-shell button .gc-deco {
+  pointer-events: none;
+}
+
+.gc-btn-primary {
+  background-color: var(--world-accent);
+  color: var(--color-on-accent);
+  border-color: var(--world-accent);
+  font-size: clamp(1.05rem, 2.4vmin, 1.3rem);
+  padding: 12px 22px;
+}
+
+.gc-btn-sun {
+  background-color: var(--world-sun);
+  color: var(--color-on-sun);
+  border-color: var(--color-encourage-border);
+  font-size: clamp(1.05rem, 2.4vmin, 1.3rem);
+  padding: 12px 22px;
+}
+
+.gc-btn-secondary {
+  background-color: var(--world-surface);
+  color: var(--world-ink);
+  border-color: var(--world-accent);
+  font-size: clamp(0.95rem, 2.1vmin, 1.125rem);
+  padding: 10px 18px;
+}
+
+.gc-btn-quiet {
+  background-color: var(--color-surface-soft);
+  color: var(--color-ink-muted);
+  border-color: var(--color-border);
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 8px 12px;
+  box-shadow: none;
+}
+
+.gc-btn-quiet[aria-pressed='true'] {
+  background-color: var(--world-sun);
+  color: var(--color-on-sun);
+  border-color: var(--color-encourage-border);
+}
+
+.gc-icon-btn {
+  padding: 8px 12px;
+  font-size: clamp(0.95rem, 2vmin, 1.1rem);
+}
+
+.gc-speaker-btn {
+  background-color: var(--world-accent);
+  color: var(--color-on-accent);
+  border-color: var(--world-accent);
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+}
+
+/* ============================================================================
+ * 3. Top Header Bar & Prompt Banner
+ * ============================================================================ */
+
+.gc-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: nowrap;
+  min-height: var(--tap-min);
+}
+
+.gc-topbar-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gc-progress-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background-color: var(--world-surface);
+  border: 2px solid var(--color-border);
+  color: var(--world-ink);
+  font-size: clamp(0.9rem, 2vmin, 1.05rem);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.gc-prompt-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background-color: var(--world-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 8px 14px;
+  box-shadow: var(--shadow-card);
+}
+
+.gc-prompt-text {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: clamp(1.125rem, 2.6vmin, 1.65rem);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--world-ink);
+}
+
+.gc-header-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ============================================================================
+ * 4. Styled Emoji Sticker Frame & Picture Media
+ * ============================================================================ */
+
+.gc-emoji-sticker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  min-height: 64px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-emoji-bg);
+  border: 2px solid var(--world-sun);
+  font-size: clamp(2.5rem, 8vw, 4rem);
+  line-height: 1.15;
+  pointer-events: none;
+}
+
+.gc-visual-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* ============================================================================
+ * 5. Main Stage Wrapper & Pick Stage
+ * ============================================================================ */
+
+.gc-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.gc-pick-stage {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: 12px;
+}
+
+.gc-pick-stage.has-prompt-display {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.gc-prompt-display {
+  background-color: var(--world-surface);
+  border: 3px solid var(--world-accent);
+  border-radius: var(--radius-lg);
+  padding: 8px 28px;
+  box-shadow: var(--shadow-card);
+  font-size: clamp(2rem, 6.2vmin, 3.6rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  color: var(--world-ink);
+  text-align: center;
+}
+
+.gc-choice-grid {
+  width: min(100%, 760px);
+  max-height: 100%;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(var(--choice-min), 1fr);
+  gap: 16px;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.gc-choice-btn {
+  min-width: var(--choice-min);
+  min-height: var(--choice-min);
+  height: 100%;
+  max-height: 230px;
+  flex-direction: column;
+  padding: 12px;
+  border-width: 3px;
+  border-radius: var(--radius-lg);
+  background-color: var(--world-surface);
+  color: var(--world-ink);
+}
+
+.gc-choice-media {
+  width: clamp(64px, 19vmin, 140px);
+  height: clamp(64px, 19vmin, 140px);
+  max-width: 100%;
+  max-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.gc-choice-label {
+  font-size: clamp(1.15rem, 3vmin, 1.75rem);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--world-ink);
+  text-align: center;
+}
+
+.gc-choice-btn.is-number {
+  font-size: clamp(1.8rem, 5vmin, 2.8rem);
+  font-weight: 900;
+  min-height: var(--choice-min);
+  max-height: 92px;
+}
+
+.gc-choice-btn.is-correct {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success);
+  box-shadow: 0 0 0 4px rgba(35, 107, 67, 0.22);
+}
+
+.gc-choice-btn.is-missed {
+  background-color: var(--color-surface-soft);
+  border-color: var(--color-border);
+  opacity: 0.72;
+}
+
+.gc-choice-btn.is-guided {
+  background-color: var(--color-encourage-bg);
+  border-color: var(--world-sun);
+  box-shadow: 0 0 0 5px rgba(244, 185, 66, 0.5);
+  animation: gc-gentle-pulse 1.3s ease-in-out infinite;
+}
+
+@keyframes gc-gentle-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+/* ============================================================================
+ * 6. Count Stage (Up to 20 Items — Zero Scroll, Zero Running Total)
+ * ============================================================================ */
+
+.gc-count-stage {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  justify-items: center;
+}
+
+.gc-count-field {
+  width: min(100%, 720px);
+  height: 100%;
+  display: grid;
+  place-content: center;
+  place-items: center;
+  gap: 12px;
+  padding: 8px;
+  background-color: rgba(255, 250, 240, 0.72);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.gc-count-field[data-density='small'] {
+  grid-template-columns: repeat(auto-fit, minmax(72px, 100px));
+  gap: 16px;
+}
+
+.gc-count-field[data-density='medium'] {
+  grid-template-columns: repeat(5, minmax(56px, 88px));
+  gap: 12px;
+}
+
+.gc-count-field[data-density='dense'] {
+  grid-template-columns: repeat(5, minmax(56px, 76px));
+  gap: 10px;
+}
+
+.gc-count-item {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  max-width: 92px;
+  max-height: 92px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-border);
+  background-color: var(--world-surface);
+}
+
+.gc-count-field[data-density='dense'] .gc-count-item {
+  max-width: 68px;
+  max-height: 68px;
+  padding: 4px;
+}
+
+.gc-count-item .gc-emoji-sticker {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  border-width: 0;
+  background: transparent;
+  font-size: clamp(1.6rem, 4.5vmin, 2.5rem);
+}
+
+.gc-count-item.is-counted {
+  background-color: var(--color-encourage-bg);
+  border-color: var(--color-encourage-border);
+  box-shadow: 0 0 0 3px rgba(244, 185, 66, 0.45);
+  transform: scale(1.04);
+}
+
+.gc-count-item.is-walkthrough-active {
+  background-color: var(--world-sun);
+  border-color: var(--world-accent);
+  box-shadow: 0 0 0 4px rgba(45, 106, 79, 0.35);
+  transform: scale(1.08);
+}
+
+.gc-count-choices {
+  width: min(100%, 480px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(var(--choice-min), 1fr));
+  gap: 14px;
+}
+
+/* ============================================================================
+ * 7. Bottom Feedback, Parent Tip & Parent Confirm Bar
+ * ============================================================================ */
+
+.gc-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: var(--tap-min);
+}
+
+.gc-feedback-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--tap-min);
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--world-surface);
+  border: 2px solid var(--color-border);
+  color: var(--world-ink);
+}
+
+.gc-feedback-strip.is-success {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success);
+}
+
+.gc-feedback-strip.is-encourage {
+  background-color: var(--color-encourage-bg);
+  border-color: var(--color-encourage-border);
+}
+
+.gc-feedback-text {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: clamp(0.95rem, 2.2vmin, 1.2rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.gc-tip-strip {
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  color: var(--color-ink-muted);
+  font-size: clamp(0.85rem, 1.8vmin, 0.98rem);
+  line-height: 1.3;
+}
+
+.gc-parent-confirm-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* ============================================================================
+ * 8. C2: Single-Level Jungle Hub
+ * ============================================================================ */
+
+.gc-hub-main {
+  width: min(100%, 780px);
+  height: 100%;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.gc-hub-hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background-color: var(--world-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 14px 18px;
+  box-shadow: var(--shadow-card);
+}
+
+.gc-buddy-frame {
+  width: clamp(64px, 13vmin, 104px);
+  height: clamp(64px, 13vmin, 104px);
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--world-bg);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--color-border);
+  padding: 6px;
+}
+
+.gc-hub-title {
+  margin: 0 0 4px;
+  font-size: clamp(1.3rem, 3.4vmin, 2rem);
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.gc-hub-sub {
+  margin: 0;
+  font-size: clamp(0.95rem, 2.2vmin, 1.15rem);
+  color: var(--color-ink-muted);
+  font-weight: 700;
+}
+
+.gc-hub-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  width: 100%;
+  height: 100%;
+  max-height: 340px;
+  align-items: stretch;
+}
+
+.gc-hub-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px;
+  background-color: var(--world-surface);
+  border: 3px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.gc-hub-card.is-ready {
+  border-color: var(--world-accent);
+}
+
+.gc-hub-card.is-boss-unlocked {
+  border-color: var(--color-encourage-border);
+  background-color: var(--color-encourage-bg);
+}
+
+.gc-hub-card-title {
+  margin: 0;
+  font-size: clamp(1.15rem, 2.8vmin, 1.55rem);
+  font-weight: 900;
+}
+
+.gc-hub-meter {
+  width: 100%;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+}
+
+.gc-hub-meter-fill {
+  height: 100%;
+  background-color: var(--world-accent);
+  border-radius: var(--radius-pill);
+  transition: width 240ms ease;
+}
+
+.gc-hub-boss-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gc-hub-boss-thumb {
+  width: 64px;
+  height: 64px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-md);
+  background-color: var(--world-surface);
+  border: 2px solid var(--color-border);
+  padding: 4px;
+}
+
+/* ============================================================================
+ * 9. C4: 3-Step Lesson Pill Bar
+ * ============================================================================ */
+
+.gc-lesson-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gc-step-chip {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface-soft);
+  border: 2px solid var(--color-border);
+  color: var(--color-ink-muted);
+  font-size: clamp(0.85rem, 1.9vmin, 1rem);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.gc-step-chip.is-active {
+  background-color: var(--world-accent);
+  color: var(--color-on-accent);
+  border-color: var(--world-accent);
+}
+
+.gc-step-chip.is-done {
+  background-color: var(--color-success-bg);
+  color: var(--world-ink);
+  border-color: var(--color-success);
+}
+
+/* ============================================================================
+ * 10. C6: Silly Boss Battle Header & Outcome Card
+ * ============================================================================ */
+
+.gc-boss-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background-color: var(--world-surface);
+  border: 2px solid var(--color-encourage-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.gc-boss-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gc-boss-avatar {
+  width: clamp(48px, 10vmin, 72px);
+  height: clamp(48px, 10vmin, 72px);
+  flex: 0 0 auto;
+  border-radius: var(--radius-md);
+  background-color: var(--color-encourage-bg);
+  border: 2px solid var(--world-sun);
+  padding: 4px;
+  transition: transform 200ms ease;
+}
+
+.gc-boss-avatar.is-giggling {
+  animation: gc-boss-giggle 420ms ease-in-out 2;
+}
+
+@keyframes gc-boss-giggle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-7deg) scale(1.06);
+  }
+  75% {
+    transform: rotate(7deg) scale(1.06);
+  }
+}
+
+.gc-boss-name {
+  margin: 0;
+  font-size: clamp(1rem, 2.4vmin, 1.3rem);
+  font-weight: 900;
+}
+
+.gc-hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(1.25rem, 3vmin, 1.65rem);
+  line-height: 1;
+}
+
+.gc-heart {
+  color: var(--color-heart);
+}
+
+.gc-heart.is-lost {
+  color: var(--color-heart-lost);
+  opacity: 0.45;
+}
+
+.gc-boss-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 110px;
+}
+
+.gc-boss-progress-bar {
+  flex: 1 1 80px;
+  height: 14px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-surface-soft);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+}
+
+.gc-boss-progress-fill {
+  height: 100%;
+  background-color: var(--world-accent);
+  border-radius: var(--radius-pill);
+  transition: width 220ms ease;
+}
+
+.gc-outcome-card {
+  width: min(100%, 560px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 22px 20px;
+  background-color: var(--world-surface);
+  border: 3px solid var(--world-accent);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lift);
+}
+
+.gc-outcome-avatar {
+  width: clamp(88px, 20vmin, 140px);
+  height: clamp(88px, 20vmin, 140px);
+}
+
+.gc-outcome-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 3.6vmin, 2rem);
+  font-weight: 900;
+}
+
+.gc-outcome-line {
+  margin: 0;
+  font-size: clamp(1rem, 2.4vmin, 1.25rem);
+  font-weight: 700;
+  color: var(--color-ink-muted);
+}
+
+.gc-outcome-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.gc-outcome-actions .gc-btn-primary,
+.gc-outcome-actions .gc-btn-sun {
+  min-width: 180px;
+  min-height: 64px;
+  font-size: clamp(1.1rem, 2.6vmin, 1.35rem);
+}
+
+/* ============================================================================
+ * 11. Responsive Adjustments (Short Landscape Tablets & Narrow Phones)
+ * ============================================================================ */
+
+@media (max-width: 519px) {
+  .gc-play-shell {
+    gap: 8px;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      max(8px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left));
+  }
+
+  .gc-hub-cards {
+    grid-template-columns: 1fr;
+    max-height: none;
+  }
+
+  .gc-count-field[data-density='dense'] {
+    grid-template-columns: repeat(4, minmax(56px, 72px));
+    gap: 8px;
+    padding: 6px;
+  }
+
+  .gc-count-field[data-density='dense'] .gc-count-item {
+    max-width: 60px;
+    max-height: 60px;
+  }
+
+  .gc-count-field[data-density='medium'] {
+    grid-template-columns: repeat(4, minmax(56px, 76px));
+    gap: 10px;
+  }
+
+  .gc-choice-grid {
+    gap: 12px;
+  }
+
+  .gc-choice-btn {
+    padding: 8px;
+  }
+
+  .gc-boss-banner {
+    flex-wrap: wrap;
+    padding: 6px 10px;
+    gap: 8px;
+  }
+}
+
+@media (max-height: 640px) {
+  .gc-play-shell {
+    gap: 6px;
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+  }
+
+  .gc-header-stack {
+    gap: 6px;
+  }
+
+  .gc-prompt-bar {
+    padding: 6px 12px;
+  }
+
+  .gc-prompt-display {
+    padding: 4px 20px;
+    font-size: clamp(1.65rem, 5.4vmin, 2.75rem);
+  }
+
+  .gc-count-field[data-density='dense'] {
+    grid-template-columns: repeat(5, minmax(56px, 68px));
+    gap: 8px;
+    padding: 6px;
+  }
+
+  .gc-count-field[data-density='dense'] .gc-count-item {
+    max-width: 60px;
+    max-height: 60px;
+  }
+
+  .gc-feedback-strip {
+    padding: 6px 12px;
+  }
+
+  .gc-choice-btn {
+    max-height: 185px;
+    padding: 8px;
+  }
+
+  .gc-choice-btn.is-number {
+    max-height: 76px;
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "id": "sample-jungle-math-count",
+  "title": "Dino Egg Counter",
+  "subject": "math",
+  "mode": "boss-quest",
+  "world": "jungle",
+  "phases": [
+    {
+      "id": "phase-1",
+      "title": "Dino Nest Counting",
+      "boss": {
+        "id": "boss-egg-stomp",
+        "name": "Stompy Dino",
+        "archetype": "silly-dino",
+        "targetRight": 10,
+        "maxMisses": 3,
+        "introLine": "Stomp-stomp-giggle! I am Stompy Dino! Can you count my jungle eggs, {name}?",
+        "winLine": "Hooray, {name}! You counted every nest and beat Stompy Dino!",
+        "kindLossLine": "Hehe, those eggs were wiggly, {name}! Tap Try Again and let's count!"
+      },
+      "levels": [
+        {
+          "id": "lvl-count-eggs-1-20",
+          "title": "Count Dino Eggs (1 to 20)",
+          "type": "count",
+          "skillTag": "math.count-1-20",
+          "promptSpeak": "How many eggs do you see?",
+          "tip": "Let your child tap each egg as they count aloud. The last number they say tells how many!",
+          "lesson": {
+            "watch": {
+              "speak": "Watch me count: 1, 2, 3! The last number is 3, so there are 3 eggs.",
+              "item": {
+                "id": "lesson-watch-count-3",
+                "speak": "How many eggs do you see?",
+                "hint": "Touch each egg slowly as you count.",
+                "why": "There are 3 eggs!",
+                "data": {
+                  "artKey": "egg",
+                  "targetCount": 3,
+                  "layout": "scattered",
+                  "choices": [2, 3, 4]
+                }
+              },
+              "highlightSteps": ["3"]
+            },
+            "together": {
+              "speak": "Let's count these eggs together, then tap the number!",
+              "item": {
+                "id": "lesson-together-count-4",
+                "speak": "How many eggs do you see?",
+                "hint": "Touch each egg slowly—the last number tells how many!",
+                "why": "There are 4 eggs!",
+                "data": {
+                  "artKey": "egg",
+                  "targetCount": 4,
+                  "layout": "scattered",
+                  "choices": [3, 4, 5]
+                }
+              }
+            },
+            "yourTurn": {
+              "speak": "Your turn, {name}! How many eggs do you see?",
+              "item": {
+                "id": "lesson-turn-count-5",
+                "speak": "How many eggs do you see?",
+                "hint": "Touch each egg slowly—the last number tells how many!",
+                "why": "There are 5 eggs!",
+                "data": {
+                  "artKey": "egg",
+                  "targetCount": 5,
+                  "layout": "scattered",
+                  "choices": [4, 5, 6]
+                }
+              }
+            }
+          },
+          "generate": {
+            "from": 1,
+            "to": 20,
+            "artKeys": ["egg"]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Game Chef — Early Play Preview (Dev Only)</title>
+    <link rel="stylesheet" href="../css/tokens.css" />
+    <link rel="stylesheet" href="../css/play.css" />
+    <style>
+      #app {
+        height: 100dvh;
+        width: 100%;
+        overflow: hidden;
+      }
+
+      .dev-toggle-btn {
+        position: fixed;
+        right: max(10px, env(safe-area-inset-right));
+        bottom: max(10px, env(safe-area-inset-bottom));
+        z-index: 40;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 2px solid var(--world-accent);
+        background: var(--world-surface);
+        color: var(--world-ink);
+        font-size: 0.8rem;
+        font-weight: 800;
+        cursor: pointer;
+        box-shadow: var(--shadow-card);
+        opacity: 0.86;
+      }
+
+      .dev-panel {
+        position: fixed;
+        right: max(10px, env(safe-area-inset-right));
+        bottom: calc(max(10px, env(safe-area-inset-bottom)) + 52px);
+        z-index: 41;
+        width: min(340px, calc(100vw - 20px));
+        background: var(--world-surface);
+        color: var(--world-ink);
+        border: 2px solid var(--world-accent);
+        border-radius: 16px;
+        padding: 12px;
+        box-shadow: var(--shadow-lift);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 0.9rem;
+      }
+
+      .dev-panel[hidden] {
+        display: none;
+      }
+
+      .dev-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .dev-panel label {
+        font-weight: 700;
+        font-size: 0.85rem;
+      }
+
+      .dev-panel input,
+      .dev-panel select {
+        flex: 1 1 120px;
+        min-height: 40px;
+        padding: 6px 10px;
+        border-radius: 10px;
+        border: 2px solid var(--color-border);
+        background: #ffffff;
+        color: var(--world-ink);
+        font-size: 0.9rem;
+      }
+
+      .dev-panel button {
+        min-height: 40px;
+        padding: 6px 10px;
+        border-radius: 10px;
+        border: 2px solid var(--world-accent);
+        background: var(--world-accent);
+        color: var(--color-on-accent);
+        font-weight: 700;
+        font-size: 0.85rem;
+        cursor: pointer;
+      }
+
+      .dev-panel button.is-alt {
+        background: var(--world-surface);
+        color: var(--world-ink);
+      }
+
+      .dev-audio-log {
+        margin: 0;
+        padding: 6px 8px;
+        border-radius: 8px;
+        background: var(--color-surface-soft);
+        color: var(--color-ink-muted);
+        font-size: 0.78rem;
+        word-break: break-word;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app" aria-live="polite"></div>
+
+    <button
+      id="dev-toggle"
+      class="dev-toggle-btn"
+      type="button"
+      aria-expanded="false"
+      aria-controls="dev-panel"
+    >
+      Dev
+    </button>
+
+    <aside id="dev-panel" class="dev-panel" hidden aria-label="Playtest controls">
+      <div class="dev-row">
+        <label for="fixture-select">Game:</label>
+        <select id="fixture-select">
+          <option value="reading">Jungle Reading (CVC pick)</option>
+          <option value="count">Dino Egg Count (1 to 20)</option>
+        </select>
+      </div>
+      <div class="dev-row">
+        <label for="nickname-input">Name:</label>
+        <input id="nickname-input" type="text" placeholder="Optional nickname" maxlength="24" />
+      </div>
+      <div class="dev-row">
+        <button id="unlock-boss-btn" type="button">Unlock Boss</button>
+        <button id="jump-20-btn" type="button" class="is-alt">Jump to 20-Item Count</button>
+        <button id="reset-btn" type="button" class="is-alt">Reset</button>
+      </div>
+      <p id="audio-log" class="dev-audio-log">Audio ready (Web Speech fallback)</p>
+    </aside>
+
+    <script type="module">
+      import { expandGeneratedItems } from '../js/engine/generator.js';
+      import { createInitialLevelStats } from '../js/engine/mastery.js';
+      import { setSafeText } from '../js/ui/safe-text.js';
+      import { mountBossBattle } from '../js/ui/child/boss.js';
+      import { mountChildHub } from '../js/ui/child/hub.js';
+      import { mountLesson } from '../js/ui/child/lesson.js';
+      import { mountPlayScreen } from '../js/ui/child/play.js';
+
+      const ASSET_BASE = '../';
+
+      const PHONEME_HINTS = {
+        s: 'sss',
+        m: 'mmm',
+        f: 'fff',
+        a: 'ah',
+        e: 'eh',
+        i: 'ih',
+        o: 'aw',
+        u: 'uh',
+        n: 'nnn',
+        r: 'rrr',
+        b: 'buh',
+        c: 'kuh',
+        d: 'duh',
+        g: 'guh',
+        h: 'huh',
+        p: 'puh',
+        t: 'tuh',
+        x: 'ks',
+      };
+
+      const appEl = document.getElementById('app');
+      const devToggleBtn = document.getElementById('dev-toggle');
+      const devPanel = document.getElementById('dev-panel');
+      const fixtureSelect = document.getElementById('fixture-select');
+      const nicknameInput = document.getElementById('nickname-input');
+      const unlockBossBtn = document.getElementById('unlock-boss-btn');
+      const jump20Btn = document.getElementById('jump-20-btn');
+      const resetBtn = document.getElementById('reset-btn');
+      const audioLogEl = document.getElementById('audio-log');
+
+      function formatForSpeech(text) {
+        return String(text || '').replace(/\[sound:([^\]]+)\]/gi, (_, rawKey) => {
+          const key = String(rawKey || '').trim().toLowerCase();
+          return PHONEME_HINTS[key] || key;
+        });
+      }
+
+      function createPreviewAudio() {
+        let cheerIndex = 0;
+
+        const speak = (text) => {
+          if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+            return;
+          }
+          try {
+            window.speechSynthesis.cancel();
+            const clean = formatForSpeech(text);
+            if (!clean.trim()) {
+              return;
+            }
+            const utterance = new SpeechSynthesisUtterance(clean);
+            utterance.rate = 0.92;
+            utterance.pitch = 1.05;
+            window.speechSynthesis.speak(utterance);
+          } catch {
+            // Silent graceful fallback if browser blocks speechSynthesis
+          }
+        };
+
+        return {
+          playPrompt(text) {
+            setSafeText(audioLogEl, `Audio [prompt]: ${formatForSpeech(text)}`);
+            speak(text);
+          },
+          playEveryday(slotKey, fallbackText) {
+            const slotLabel =
+              slotKey === 'cheer' ? `cheer:${cheerIndex++ % 3}` : String(slotKey || 'everyday');
+            setSafeText(audioLogEl, `Audio [${slotLabel}]: ${formatForSpeech(fallbackText)}`);
+            speak(fallbackText);
+          },
+          playBoss(bossId, lineKind, fallbackText) {
+            setSafeText(
+              audioLogEl,
+              `Audio [boss:${bossId}:${lineKind}]: ${formatForSpeech(fallbackText)}`,
+            );
+            speak(fallbackText);
+          },
+          stop() {
+            if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+              try {
+                window.speechSynthesis.cancel();
+              } catch {
+                // Ignore
+              }
+            }
+          },
+        };
+      }
+
+      const audio = createPreviewAudio();
+
+      const [catalog, theme, readingFixture, countFixture] = await Promise.all([
+        fetch('../assets/catalog.json').then((r) => r.json()),
+        fetch('../assets/worlds/jungle/theme.json').then((r) => r.json()),
+        fetch('./fixtures/sample-jungle-reading.json').then((r) => r.json()),
+        fetch('./fixtures/sample-jungle-math-count.json').then((r) => r.json()),
+      ]);
+
+      const fixtures = {
+        reading: readingFixture,
+        count: countFixture,
+      };
+
+      const state = {
+        fixtureKey: 'reading',
+        nickname: '',
+        parentReads: false,
+        statsByGame: {
+          reading: {},
+          count: {},
+        },
+        lessonSeenByLevel: {},
+        activeView: null,
+      };
+
+      function getCurrentGame() {
+        return fixtures[state.fixtureKey];
+      }
+
+      function getCurrentPhase() {
+        return getCurrentGame().phases[0];
+      }
+
+      function getCurrentLevel() {
+        return getCurrentPhase().levels[0];
+      }
+
+      function getCurrentStatsMap() {
+        return state.statsByGame[state.fixtureKey];
+      }
+
+      function mountView(handle) {
+        state.activeView?.destroy?.();
+        state.activeView = handle;
+      }
+
+      function showHub() {
+        const game = getCurrentGame();
+        mountView(
+          mountChildHub(appEl, {
+            game,
+            levelStatsById: getCurrentStatsMap(),
+            nickname: state.nickname,
+            theme,
+            assetBase: ASSET_BASE,
+            audio,
+            onPlayLevel(level) {
+              if (!state.lessonSeenByLevel[level.id]) {
+                showLesson(level);
+              } else {
+                showPlay(level);
+              }
+            },
+            onStartBoss(phase, boss) {
+              showBoss(phase.levels[0], boss);
+            },
+          }),
+        );
+      }
+
+      function showLesson(level) {
+        mountView(
+          mountLesson(appEl, {
+            level,
+            catalog,
+            nickname: state.nickname,
+            theme,
+            assetBase: ASSET_BASE,
+            audio,
+            parentReads: state.parentReads,
+            onToggleParentReads(nextVal) {
+              state.parentReads = nextVal;
+            },
+            onComplete() {
+              state.lessonSeenByLevel[level.id] = true;
+              showPlay(level);
+            },
+            onSkip() {
+              state.lessonSeenByLevel[level.id] = true;
+              showPlay(level);
+            },
+            onBack() {
+              showHub();
+            },
+          }),
+        );
+      }
+
+      function showPlay(level, initialItems = null) {
+        const statsMap = getCurrentStatsMap();
+        const levelStats = statsMap[level.id] || createInitialLevelStats();
+        const boss = getCurrentPhase().boss;
+
+        mountView(
+          mountPlayScreen(appEl, {
+            level,
+            catalog,
+            levelStats,
+            nickname: state.nickname,
+            theme,
+            assetBase: ASSET_BASE,
+            audio,
+            parentReads: state.parentReads,
+            initialItems,
+            onToggleParentReads(nextVal) {
+              state.parentReads = nextVal;
+            },
+            onSaveProgress(nextStats) {
+              statsMap[level.id] = nextStats;
+            },
+            onStartBoss() {
+              showBoss(level, boss);
+            },
+            onBack() {
+              showHub();
+            },
+          }),
+        );
+      }
+
+      function showBoss(level, boss) {
+        const statsMap = getCurrentStatsMap();
+        mountView(
+          mountBossBattle(appEl, {
+            boss,
+            level,
+            catalog,
+            nickname: state.nickname,
+            theme,
+            assetBase: ASSET_BASE,
+            audio,
+            parentReads: state.parentReads,
+            onToggleParentReads(nextVal) {
+              state.parentReads = nextVal;
+            },
+            onBossWon() {
+              const prev = statsMap[level.id] || createInitialLevelStats();
+              statsMap[level.id] = { ...prev, bossCleared: true };
+            },
+            onPracticeFirst() {
+              showPlay(level);
+            },
+            onBack() {
+              showHub();
+            },
+          }),
+        );
+      }
+
+      devToggleBtn.addEventListener('click', () => {
+        const isOpen = !devPanel.hasAttribute('hidden');
+        if (isOpen) {
+          devPanel.setAttribute('hidden', '');
+          devToggleBtn.setAttribute('aria-expanded', 'false');
+        } else {
+          devPanel.removeAttribute('hidden');
+          devToggleBtn.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      fixtureSelect.addEventListener('change', () => {
+        state.fixtureKey = fixtureSelect.value;
+        showHub();
+      });
+
+      nicknameInput.addEventListener('input', () => {
+        state.nickname = nicknameInput.value.trim();
+      });
+
+      unlockBossBtn.addEventListener('click', () => {
+        const level = getCurrentLevel();
+        const statsMap = getCurrentStatsMap();
+        const prev = statsMap[level.id] || createInitialLevelStats();
+        statsMap[level.id] = {
+          ...prev,
+          status: 'mastered',
+          masteredOnce: true,
+          firstTryWindow: Array(15).fill(true),
+        };
+        devPanel.setAttribute('hidden', '');
+        devToggleBtn.setAttribute('aria-expanded', 'false');
+        showHub();
+      });
+
+      jump20Btn.addEventListener('click', () => {
+        state.fixtureKey = 'count';
+        fixtureSelect.value = 'count';
+        const level = getCurrentLevel();
+        const expanded = expandGeneratedItems(level, catalog);
+        const item20 = expanded.find((it) => it.data?.targetCount === 20);
+        const rest = expanded.filter((it) => it.data?.targetCount !== 20).slice(0, 9);
+        devPanel.setAttribute('hidden', '');
+        devToggleBtn.setAttribute('aria-expanded', 'false');
+        showPlay(level, item20 ? [item20, ...rest] : expanded.slice(0, 10));
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state.statsByGame[state.fixtureKey] = {};
+        const level = getCurrentLevel();
+        delete state.lessonSeenByLevel[level.id];
+        showHub();
+      });
+
+      showHub();
+    </script>
+  </body>
+</html>
