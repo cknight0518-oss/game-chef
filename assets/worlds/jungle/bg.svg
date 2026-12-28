@@ -1,54 +1,531 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" aria-hidden="true">
   <defs>
     <linearGradient id="jungle-bg-sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#fff4d1"/>
-      <stop offset="55%" stop-color="#eef7df"/>
-      <stop offset="100%" stop-color="#d7ecc8"/>
+      <stop offset="0%" stop-color="#bfe7ff"/>
+      <stop offset="56%" stop-color="#fff3c6"/>
+      <stop offset="100%" stop-color="#d8f0be"/>
     </linearGradient>
-    <linearGradient id="jungle-bg-hill-far" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#b9d8ad"/>
-      <stop offset="100%" stop-color="#96c18b"/>
+    <radialGradient id="jungle-sun-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff7b8" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#ffd966" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#ffe794" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="jungle-hill-mist" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a7d7b2"/>
+      <stop offset="100%" stop-color="#83be91"/>
     </linearGradient>
-    <linearGradient id="jungle-bg-hill-mid" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#8ec07e"/>
-      <stop offset="100%" stop-color="#6fa663"/>
+    <linearGradient id="jungle-hill-far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#84c977"/>
+      <stop offset="100%" stop-color="#5da85c"/>
+    </linearGradient>
+    <linearGradient id="jungle-hill-mid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5eab52"/>
+      <stop offset="100%" stop-color="#3f8743"/>
+    </linearGradient>
+    <linearGradient id="jungle-ground-front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3e8340"/>
+      <stop offset="100%" stop-color="#285d30"/>
+    </linearGradient>
+    <linearGradient id="jungle-volcano-slope" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#a47460"/>
+      <stop offset="62%" stop-color="#806557"/>
+      <stop offset="100%" stop-color="#5d7e58"/>
+    </linearGradient>
+    <linearGradient id="jungle-bark-left" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#623c23"/>
+      <stop offset="52%" stop-color="#8f5d38"/>
+      <stop offset="100%" stop-color="#704628"/>
+    </linearGradient>
+    <linearGradient id="jungle-bark-right" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#74492b"/>
+      <stop offset="48%" stop-color="#94603a"/>
+      <stop offset="100%" stop-color="#5e3921"/>
+    </linearGradient>
+    <linearGradient id="jungle-beak-grad" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#ffd046"/>
+      <stop offset="65%" stop-color="#f3862f"/>
+      <stop offset="100%" stop-color="#dd4b2b"/>
     </linearGradient>
   </defs>
+
+  <!-- Tropical Sky -->
   <rect x="0" y="0" width="1600" height="900" fill="url(#jungle-bg-sky)"/>
-  <circle cx="1310" cy="185" r="95" fill="#f9d877" opacity="0.65"/>
-  <circle cx="1310" cy="185" r="68" fill="#ffe79e" opacity="0.9"/>
-  <g fill="#fffdf4" opacity="0.72">
-    <ellipse cx="290" cy="165" rx="90" ry="34"/>
-    <ellipse cx="350" cy="150" rx="64" ry="28"/>
-    <ellipse cx="1010" cy="140" rx="76" ry="26"/>
-    <ellipse cx="1065" cy="130" rx="52" ry="22"/>
+
+  <!-- Radiant Golden Sun & Soft Sunbeams (portrait-safe upper sky) -->
+  <g opacity="0.24" fill="#fff5b8">
+    <path d="M985 145 L620 0 L725 0 Z"/>
+    <path d="M985 145 L805 0 L885 0 Z"/>
+    <path d="M985 145 L1085 0 L1180 0 Z"/>
+    <path d="M985 145 L1320 0 L1460 0 Z"/>
+    <path d="M985 145 L1600 105 L1600 205 Z"/>
+    <path d="M985 145 L1600 320 L1480 415 Z"/>
+    <path d="M985 145 L665 360 L755 415 Z"/>
+    <path d="M985 145 L560 190 L585 265 Z"/>
   </g>
-  <g opacity="0.82" transform="translate(-145 0)">
-    <circle cx="1180" cy="285" r="30" fill="#fffaf0"/>
-    <circle cx="1212" cy="264" r="38" fill="#fffdf4"/>
-    <circle cx="1250" cy="282" r="26" fill="#fffaf0"/>
-    <path d="M1070 590 L1185 335 H1255 L1375 590 Z" fill="#a88b76"/>
-    <path d="M1185 335 H1255 L1270 375 Q1240 360 1222 385 Q1204 358 1170 372 Z" fill="#f4b942" opacity="0.8"/>
+  <circle cx="985" cy="145" r="138" fill="url(#jungle-sun-glow)"/>
+  <circle cx="985" cy="145" r="68" fill="#ffd957" opacity="0.92"/>
+  <circle cx="985" cy="145" r="49" fill="#fff1a8"/>
+
+  <!-- Soft Storybook Clouds -->
+  <g fill="#fffdf4" opacity="0.82">
+    <ellipse cx="260" cy="145" rx="76" ry="28"/>
+    <ellipse cx="318" cy="130" rx="54" ry="24"/>
+    <ellipse cx="212" cy="152" rx="46" ry="20"/>
+    <ellipse cx="758" cy="128" rx="64" ry="22"/>
+    <ellipse cx="808" cy="116" rx="44" ry="18"/>
+    <ellipse cx="718" cy="134" rx="38" ry="16"/>
+    <ellipse cx="1295" cy="120" rx="64" ry="22"/>
+    <ellipse cx="1344" cy="108" rx="42" ry="16"/>
   </g>
-  <path d="M0 540 Q320 470 680 545 T1360 520 Q1500 500 1600 530 V900 H0 Z" fill="url(#jungle-bg-hill-far)"/>
-  <path d="M0 645 Q280 585 600 660 T1240 650 Q1450 615 1600 645 V900 H0 Z" fill="url(#jungle-bg-hill-mid)"/>
-  <path d="M0 760 Q400 715 800 755 T1600 735 V900 H0 Z" fill="#598f4f"/>
-  <g fill="#42753d" opacity="0.9">
-    <path d="M-20 900 C20 710 120 620 220 560 C175 680 140 780 130 900 Z"/>
-    <path d="M40 900 C60 760 175 700 290 675 C210 765 180 830 170 900 Z"/>
-    <path d="M1620 900 C1580 700 1480 610 1380 555 C1425 680 1460 780 1470 900 Z"/>
-    <path d="M1560 900 C1540 760 1425 700 1310 675 C1390 765 1420 830 1430 900 Z"/>
+
+  <!-- Right Landscape Wing: Distant Warm Jungle Volcano & Clear Cloud Puff -->
+  <g>
+    <g fill="#fffdf5" opacity="0.9">
+      <circle cx="1272" cy="292" r="24"/>
+      <circle cx="1298" cy="264" r="32"/>
+      <circle cx="1334" cy="272" r="24"/>
+      <circle cx="1364" cy="248" r="20"/>
+      <circle cx="1388" cy="262" r="15"/>
+    </g>
+    <path d="M1115 620 Q1206 462 1242 332 H1328 Q1366 462 1468 620 Z" fill="url(#jungle-volcano-slope)"/>
+    <path d="M1242 332 H1328 L1340 370 Q1314 352 1296 376 Q1278 350 1256 374 Q1242 354 1228 366 Z" fill="#f5a536" opacity="0.92"/>
+    <path d="M1254 332 H1316 L1322 348 Q1302 340 1286 354 Q1270 340 1248 348 Z" fill="#ffe17c" opacity="0.88"/>
+    <path d="M1200 478 Q1260 458 1314 484 Q1360 464 1402 496 L1468 620 H1115 Z" fill="#6aa567" opacity="0.52"/>
   </g>
-  <g fill="#2d6a4f" opacity="0.88">
-    <ellipse cx="75" cy="835" rx="68" ry="26" transform="rotate(-24 75 835)"/>
-    <ellipse cx="145" cy="860" rx="62" ry="22" transform="rotate(14 145 860)"/>
-    <ellipse cx="1520" cy="830" rx="70" ry="26" transform="rotate(24 1520 830)"/>
-    <ellipse cx="1445" cy="860" rx="60" ry="22" transform="rotate(-12 1445 860)"/>
+
+  <!-- Soft Misty Hills (kept low in center x=580..1020 so cards stay bright) -->
+  <path d="M0 545 Q190 485 390 545 Q560 600 780 618 Q980 634 1180 568 Q1380 505 1600 540 V900 H0 Z" fill="url(#jungle-hill-mist)"/>
+  <path d="M0 605 Q220 555 460 622 Q670 668 850 662 Q1060 656 1265 608 Q1440 568 1600 612 V900 H0 Z" fill="url(#jungle-hill-far)"/>
+  <path d="M0 688 Q260 640 520 695 Q780 735 1040 692 Q1320 648 1600 692 V900 H0 Z" fill="url(#jungle-hill-mid)"/>
+
+  <!-- Landscape Wings: Towering Outer Palm Trees -->
+  <!-- Left Wing Back Palm -->
+  <g>
+    <path d="M352 745 C365 628 385 510 375 392" fill="none" stroke="#855a3b" stroke-width="24" stroke-linecap="round"/>
+    <path d="M352 745 C365 628 385 510 375 392" fill="none" stroke="#a6724c" stroke-width="10" stroke-linecap="round" opacity="0.6"/>
+    <g fill="#429252">
+      <path d="M375 392 Q305 340 245 388 Q310 378 375 392 Z"/>
+      <path d="M375 392 Q320 315 280 326 Q335 344 375 392 Z"/>
+      <path d="M375 392 Q435 322 485 352 Q425 358 375 392 Z"/>
+      <path d="M375 392 Q442 365 495 415 Q430 392 375 392 Z"/>
+      <path d="M375 392 Q368 430 308 455 Q348 418 375 392 Z"/>
+    </g>
+    <g fill="#61b55d">
+      <path d="M375 392 Q342 315 392 292 Q382 342 375 392 Z"/>
+      <path d="M375 392 Q425 388 455 446 Q410 412 375 392 Z"/>
+    </g>
+    <circle cx="366" cy="400" r="8" fill="#6b442a"/>
+    <circle cx="383" cy="401" r="8" fill="#593721"/>
   </g>
-  <g fill="#6ba25b" opacity="0.72">
-    <ellipse cx="320" cy="830" rx="56" ry="14"/>
-    <ellipse cx="1260" cy="825" rx="58" ry="14"/>
-    <circle cx="290" cy="818" r="14" fill="#f4b942" opacity="0.85"/>
-    <circle cx="1290" cy="812" r="12" fill="#f27a54" opacity="0.78"/>
+
+  <!-- Left Wing Hero Tall Palm -->
+  <g>
+    <path d="M72 865 C100 660 155 450 205 245" fill="none" stroke="url(#jungle-bark-left)" stroke-width="40" stroke-linecap="round"/>
+    <g fill="none" stroke="#4f2f1a" stroke-width="4" opacity="0.45" stroke-linecap="round">
+      <path d="M88 730 Q108 724 122 736"/>
+      <path d="M104 645 Q126 638 140 652"/>
+      <path d="M122 558 Q144 552 158 564"/>
+      <path d="M142 472 Q164 466 178 478"/>
+      <path d="M164 388 Q186 382 200 394"/>
+      <path d="M185 312 Q204 306 218 318"/>
+    </g>
+    <!-- Left Parrot Perch Branch extending in left wing -->
+    <path d="M162 296 Q218 286 276 298" fill="none" stroke="#6f4629" stroke-width="14" stroke-linecap="round"/>
+    <path d="M250 293 Q266 280 282 284 Q268 298 250 293 Z" fill="#4fa650"/>
+    <g fill="#2b7b46">
+      <path d="M205 245 Q105 170 22 232 Q115 215 205 245 Z"/>
+      <path d="M205 245 Q115 110 55 128 Q138 168 205 245 Z"/>
+      <path d="M205 245 Q285 125 362 155 Q286 185 205 245 Z"/>
+      <path d="M205 245 Q315 200 385 268 Q295 244 205 245 Z"/>
+      <path d="M205 245 Q182 325 102 365 Q162 304 205 245 Z"/>
+    </g>
+    <g fill="#52af54">
+      <path d="M205 245 Q195 112 248 92 Q232 165 205 245 Z"/>
+      <path d="M205 245 Q292 242 332 318 Q265 275 205 245 Z"/>
+      <path d="M205 245 Q108 255 62 318 Q138 272 205 245 Z"/>
+    </g>
+    <circle cx="195" cy="256" r="11" fill="#6b442a"/>
+    <circle cx="215" cy="258" r="11" fill="#5b3820"/>
+    <circle cx="204" cy="268" r="10" fill="#774c2f"/>
+  </g>
+
+  <!-- Right Wing Tall Palm (shifted right so volcano + cloud breathe cleanly) -->
+  <g>
+    <path d="M1568 875 C1532 645 1495 435 1456 232" fill="none" stroke="url(#jungle-bark-right)" stroke-width="38" stroke-linecap="round"/>
+    <g fill="none" stroke="#4f2f1a" stroke-width="4" opacity="0.45" stroke-linecap="round">
+      <path d="M1522 735 Q1542 728 1562 742"/>
+      <path d="M1508 645 Q1528 638 1546 652"/>
+      <path d="M1492 555 Q1512 548 1530 562"/>
+      <path d="M1476 465 Q1496 458 1514 472"/>
+      <path d="M1462 378 Q1482 372 1498 385"/>
+      <path d="M1448 298 Q1468 292 1484 304"/>
+    </g>
+    <g fill="#2b7b46">
+      <path d="M1456 232 Q1362 162 1292 226 Q1374 205 1456 232 Z"/>
+      <path d="M1456 232 Q1520 120 1592 152 Q1516 178 1456 232 Z"/>
+      <path d="M1456 232 Q1542 204 1600 266 Q1522 244 1456 232 Z"/>
+      <path d="M1456 232 Q1368 262 1322 332 Q1392 276 1456 232 Z"/>
+      <path d="M1456 232 Q1488 318 1554 364 Q1498 300 1456 232 Z"/>
+    </g>
+    <g fill="#53b155">
+      <path d="M1456 232 Q1418 106 1474 84 Q1462 158 1456 232 Z"/>
+      <path d="M1456 232 Q1348 218 1308 282 Q1382 246 1456 232 Z"/>
+    </g>
+    <circle cx="1446" cy="244" r="10" fill="#6b442a"/>
+    <circle cx="1466" cy="246" r="10" fill="#593721"/>
+  </g>
+
+  <!-- Left Wing Animal: Scarlet-and-Gold Macaw / Parrot (x ≈ 220, y ≈ 265) -->
+  <g stroke="#2f2b26" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M214 294 L184 376 L202 372 L222 300 Z" fill="#2876c4"/>
+    <path d="M222 296 L204 366 L216 364 L232 298 Z" fill="#3a96db"/>
+    <path d="M210 288 C206 254 218 228 236 226 C252 224 260 238 254 256 C248 274 238 292 222 296 Z" fill="#e23e36"/>
+    <path d="M212 260 C226 252 242 262 238 282 C230 296 212 294 206 278 Z" fill="#f9c82e"/>
+    <path d="M210 278 C218 272 230 276 230 288 C222 298 206 296 202 284 Z" fill="#2876c4"/>
+    <ellipse cx="242" cy="240" rx="10" ry="8" fill="#fff7e2" stroke="none"/>
+    <circle cx="244" cy="239" r="3" fill="#1e242b" stroke="none"/>
+    <circle cx="245" cy="238" r="1" fill="#ffffff" stroke="none"/>
+    <path d="M251 236 C264 236 268 248 258 256 C256 248 254 244 249 244 Z" fill="#f5eed6"/>
+    <path d="M249 244 C256 244 258 250 253 254 C249 250 248 247 249 244 Z" fill="#3a332d"/>
+    <path d="M222 292 V300 M228 293 V301 M234 294 V301" fill="none" stroke="#5b544d" stroke-width="3"/>
+  </g>
+
+  <!-- Portrait-Safe Framing Jungle Trees (extend seamlessly up into top canopy) -->
+  <!-- Left Portrait-Safe Tree Trunk & Toucan Branch -->
+  <g>
+    <path d="M446 905 C464 715 474 520 472 330 C470 210 462 95 446 -10 L516 -10 C526 95 530 220 530 355 C530 555 524 730 538 905 Z" fill="url(#jungle-bark-left)"/>
+    <path d="M452 820 Q426 855 408 898 H472 Z" fill="#6b4226"/>
+    <path d="M524 815 Q548 852 574 898 H512 Z" fill="#704628"/>
+    <g fill="none" stroke="#4f2f1a" stroke-width="3" opacity="0.4" stroke-linecap="round">
+      <path d="M482 760 C490 675 488 600 494 520"/>
+      <path d="M506 720 C512 630 506 540 512 465"/>
+      <path d="M490 435 C496 365 492 310 498 250"/>
+      <path d="M502 210 C506 145 500 95 506 45"/>
+    </g>
+    <!-- Sturdy Branch reaching right for Toucan -->
+    <path d="M510 280 Q568 252 628 258" fill="none" stroke="#6f4629" stroke-width="18" stroke-linecap="round"/>
+    <path d="M510 275 Q568 247 628 253" fill="none" stroke="#8e5d38" stroke-width="6" stroke-linecap="round" opacity="0.65"/>
+    <path d="M622 256 Q638 238 656 244 Q640 262 622 256 Z" fill="#4cb050"/>
+    <path d="M618 260 Q632 274 646 278 Q634 258 618 260 Z" fill="#328a48"/>
+  </g>
+
+  <!-- Right Portrait-Safe Tree Trunk & Monkey Branch -->
+  <g>
+    <path d="M1068 905 C1084 720 1078 530 1078 345 C1078 215 1084 95 1100 -10 L1166 -10 C1148 95 1136 225 1134 370 C1132 560 1138 730 1154 905 Z" fill="url(#jungle-bark-right)"/>
+    <path d="M1078 815 Q1052 855 1028 898 H1088 Z" fill="#6d4327"/>
+    <path d="M1142 815 Q1168 855 1192 898 H1130 Z" fill="#5b371e"/>
+    <g fill="none" stroke="#4c2c18" stroke-width="3" opacity="0.4" stroke-linecap="round">
+      <path d="M1112 755 C1106 665 1110 580 1102 490"/>
+      <path d="M1094 425 C1090 355 1096 295 1092 240"/>
+      <path d="M1126 655 C1120 570 1126 485 1120 400"/>
+      <path d="M1108 195 C1104 135 1110 85 1106 35"/>
+    </g>
+    <!-- Sturdy Branch reaching left for Monkey (stays below sun core y=194) -->
+    <path d="M1094 260 Q1038 242 978 258" fill="none" stroke="#6f4629" stroke-width="17" stroke-linecap="round"/>
+    <path d="M1094 255 Q1038 237 978 253" fill="none" stroke="#92603b" stroke-width="5" stroke-linecap="round" opacity="0.65"/>
+    <path d="M984 256 Q966 238 948 244 Q966 262 984 256 Z" fill="#52b252"/>
+    <path d="M988 260 Q974 274 960 278 Q974 258 988 260 Z" fill="#2f8546"/>
+  </g>
+
+  <!-- Hanging Curling Jungle Vines (framed clear of toucan, sun, and monkey face) -->
+  <g fill="none" stroke="#2f7d44" stroke-width="5" stroke-linecap="round">
+    <path d="M118 0 C106 90 142 155 120 245"/>
+    <path d="M312 0 C328 70 296 115 316 182"/>
+    <path d="M524 0 C534 62 508 122 528 192"/>
+    <path d="M645 0 C635 45 656 82 642 118"/>
+    <path d="M778 0 C786 38 766 64 776 96"/>
+    <path d="M1070 0 C1062 58 1078 126 1066 208"/>
+    <path d="M1238 0 C1252 72 1222 135 1244 205"/>
+    <path d="M1480 0 C1465 82 1502 152 1478 238"/>
+  </g>
+  <g fill="#4faa52">
+    <ellipse cx="122" cy="118" rx="14" ry="7" transform="rotate(35 122 118)"/>
+    <ellipse cx="118" cy="188" rx="13" ry="6" transform="rotate(-30 118 188)"/>
+    <ellipse cx="312" cy="116" rx="12" ry="6" transform="rotate(-35 312 116)"/>
+    <ellipse cx="525" cy="124" rx="13" ry="6" transform="rotate(28 525 124)"/>
+    <ellipse cx="519" cy="166" rx="11" ry="5" transform="rotate(-38 519 166)"/>
+    <ellipse cx="645" cy="86" rx="11" ry="5" transform="rotate(32 645 86)"/>
+    <ellipse cx="776" cy="72" rx="10" ry="5" transform="rotate(-30 776 72)"/>
+    <ellipse cx="1070" cy="124" rx="12" ry="6" transform="rotate(-30 1070 124)"/>
+    <ellipse cx="1240" cy="128" rx="14" ry="6" transform="rotate(36 1240 128)"/>
+    <ellipse cx="1484" cy="138" rx="14" ry="7" transform="rotate(-32 1484 138)"/>
+  </g>
+
+  <!-- Overhanging Top Canopy Foliage (layered organic scalloped bands, clears sun) -->
+  <g fill="#1c5c39">
+    <path d="M0 0 H895 Q850 38 800 18 Q748 48 692 22 Q638 66 575 44 Q525 112 452 96 Q388 128 318 98 Q250 124 182 88 Q112 118 48 82 Q20 92 0 74 Z"/>
+    <path d="M1048 0 H1600 V88 Q1542 116 1478 86 Q1412 122 1344 92 Q1272 132 1200 94 Q1128 118 1072 62 Q1050 32 1048 0 Z"/>
+  </g>
+  <g fill="#2e8549">
+    <path d="M0 0 H840 Q796 26 748 12 Q694 38 638 18 Q582 58 518 36 Q468 92 396 78 Q336 108 268 76 Q198 102 134 68 Q70 96 0 58 Z"/>
+    <path d="M1076 0 H1600 V68 Q1546 92 1486 64 Q1422 98 1356 70 Q1286 106 1218 70 Q1148 92 1096 42 Q1080 20 1076 0 Z"/>
+  </g>
+  <g fill="#4fae53" opacity="0.88">
+    <path d="M0 0 H640 Q602 22 558 14 Q504 52 438 36 Q382 68 320 42 Q264 66 202 38 Q138 60 76 32 Q32 48 0 26 Z"/>
+    <path d="M1118 0 H1600 V36 Q1550 56 1492 34 Q1432 62 1368 38 Q1302 66 1236 36 Q1174 58 1118 22 Z"/>
+  </g>
+
+  <!-- Portrait-Safe Upper-Left Animal: Colorful Toucan gripping branch firmly -->
+  <g stroke="#24292e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 7)">
+    <path d="M554 240 L535 266 L549 268 L564 244 Z" fill="#233042"/>
+    <path d="M552 238 C550 212 560 198 574 198 C587 198 591 214 584 234 C578 246 560 249 552 238 Z" fill="#233042"/>
+    <path d="M570 206 C581 206 588 216 584 230 C579 239 566 239 565 227 C564 216 565 208 570 206 Z" fill="#ffd84d" stroke="none"/>
+    <path d="M582 206 C602 202 618 212 616 226 C602 222 590 222 580 222 Z" fill="url(#jungle-beak-grad)"/>
+    <path d="M609 216 C614 218 616 222 616 226 C611 224 608 223 606 221 Z" fill="#233042" stroke="none"/>
+    <circle cx="574" cy="211" r="6" fill="#fffaf0" stroke="none"/>
+    <circle cx="576" cy="211" r="2.8" fill="#1e242b" stroke="none"/>
+    <circle cx="577" cy="210" r="1" fill="#ffffff" stroke="none"/>
+    <path d="M565 245 V255 M573 245 V254" fill="none" stroke="#47668a" stroke-width="3.2"/>
+  </g>
+
+  <!-- Portrait-Safe Upper-Right Animal: Playful Jungle Monkey -->
+  <g stroke="#3d2718" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 4)">
+    <path d="M1044 252 C1062 246 1068 232 1058 222 C1050 216 1044 226 1050 232" fill="none" stroke="#7d4f2d" stroke-width="6"/>
+    <ellipse cx="1024" cy="245" rx="18" ry="14" fill="#8b5a34"/>
+    <ellipse cx="1024" cy="248" rx="10" ry="8" fill="#f2cf9f" stroke="none"/>
+    <circle cx="1001" cy="218" r="9" fill="#8b5a34"/>
+    <circle cx="1001" cy="218" r="5" fill="#f2cf9f" stroke="none"/>
+    <circle cx="1047" cy="218" r="9" fill="#8b5a34"/>
+    <circle cx="1047" cy="218" r="5" fill="#f2cf9f" stroke="none"/>
+    <circle cx="1024" cy="218" r="20" fill="#8b5a34"/>
+    <path d="M1024 210 C1018 205 1010 210 1011 218 C1007 226 1014 235 1024 235 C1034 235 1041 226 1037 218 C1038 210 1030 205 1024 210 Z" fill="#f2cf9f" stroke="none"/>
+    <circle cx="1017" cy="216" r="2.7" fill="#231a14" stroke="none"/>
+    <circle cx="1018" cy="215" r="0.9" fill="#ffffff" stroke="none"/>
+    <circle cx="1031" cy="216" r="2.7" fill="#231a14" stroke="none"/>
+    <circle cx="1032" cy="215" r="0.9" fill="#ffffff" stroke="none"/>
+    <circle cx="1012" cy="224" r="3" fill="#f29b88" opacity="0.65" stroke="none"/>
+    <circle cx="1036" cy="224" r="3" fill="#f29b88" opacity="0.65" stroke="none"/>
+    <ellipse cx="1024" cy="223" rx="2" ry="1.5" fill="#4f311c" stroke="none"/>
+    <path d="M1018 228 Q1024 233 1030 228" fill="none" stroke="#4f311c" stroke-width="2"/>
+    <circle cx="1008" cy="252" r="5.5" fill="#f2cf9f"/>
+    <circle cx="1040" cy="252" r="5.5" fill="#f2cf9f"/>
+  </g>
+
+  <!-- Two Tropical Butterflies in Upper Sunlit Clearing -->
+  <g transform="translate(705 195) rotate(-14)">
+    <path d="M0 0 C-10 -20 -30 -18 -26 -2 C-24 8 -10 8 0 0 Z" fill="#f27254" stroke="#7d2f24" stroke-width="1.8"/>
+    <path d="M0 0 C10 -20 30 -18 26 -2 C24 8 10 8 0 0 Z" fill="#f27254" stroke="#7d2f24" stroke-width="1.8"/>
+    <path d="M0 2 C-12 4 -22 14 -14 22 C-6 26 0 16 0 2 Z" fill="#f79a44" stroke="#7d2f24" stroke-width="1.8"/>
+    <path d="M0 2 C12 4 22 14 14 22 C6 26 0 16 0 2 Z" fill="#f79a44" stroke="#7d2f24" stroke-width="1.8"/>
+    <circle cx="-16" cy="-7" r="4" fill="#ffe175"/>
+    <circle cx="16" cy="-7" r="4" fill="#ffe175"/>
+    <circle cx="-10" cy="14" r="2.6" fill="#fff3b8"/>
+    <circle cx="10" cy="14" r="2.6" fill="#fff3b8"/>
+    <ellipse cx="0" cy="4" rx="2.6" ry="12" fill="#4f2a20"/>
+    <path d="M-1 -7 Q-6 -16 -10 -15 M1 -7 Q6 -16 10 -15" fill="none" stroke="#4f2a20" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(875 225) rotate(16) scale(0.92)">
+    <path d="M0 0 C-10 -20 -30 -18 -26 -2 C-24 8 -10 8 0 0 Z" fill="#3eb0e5" stroke="#1d4f73" stroke-width="1.8"/>
+    <path d="M0 0 C10 -20 30 -18 26 -2 C24 8 10 8 0 0 Z" fill="#3eb0e5" stroke="#1d4f73" stroke-width="1.8"/>
+    <path d="M0 2 C-12 4 -22 14 -14 22 C-6 26 0 16 0 2 Z" fill="#63ccf2" stroke="#1d4f73" stroke-width="1.8"/>
+    <path d="M0 2 C12 4 22 14 14 22 C6 26 0 16 0 2 Z" fill="#63ccf2" stroke="#1d4f73" stroke-width="1.8"/>
+    <circle cx="-15" cy="-6" r="4.2" fill="#c7f2ff"/>
+    <circle cx="15" cy="-6" r="4.2" fill="#c7f2ff"/>
+    <circle cx="-10" cy="14" r="2.6" fill="#ffffff"/>
+    <circle cx="10" cy="14" r="2.6" fill="#ffffff"/>
+    <ellipse cx="0" cy="4" rx="2.6" ry="12" fill="#20394d"/>
+    <path d="M-1 -7 Q-6 -16 -10 -15 M1 -7 Q6 -16 10 -15" fill="none" stroke="#20394d" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Lush Rolling Foreground Ground -->
+  <path d="M0 778 Q220 742 460 776 Q780 806 1120 774 Q1380 746 1600 776 V900 H0 Z" fill="url(#jungle-ground-front)"/>
+
+  <!-- Foreground Lush Monstera Leaves & Leafy Fern Fronds -->
+  <!-- Left Wing Monstera -->
+  <g>
+    <path d="M22 905 C12 806 78 726 154 722 C136 756 112 766 102 782 C124 786 150 776 166 768 C172 800 148 820 128 830 C152 838 168 834 184 826 C188 864 162 890 132 905 Z" fill="#2d7c47"/>
+    <path d="M108 905 C118 825 182 770 250 776 C228 806 202 812 192 826 C214 828 238 822 252 814 C252 850 228 878 192 905 Z" fill="#469e4f"/>
+  </g>
+  <!-- Mid-Left Fern Fronds -->
+  <g fill="#3f994b">
+    <path d="M312 892 C312 840 330 785 372 730 C350 782 342 836 344 892 Z"/>
+    <path d="M332 822 Q302 812 292 798 Q318 802 336 812 Z"/>
+    <path d="M342 794 Q314 782 308 768 Q332 774 348 784 Z"/>
+    <path d="M352 768 Q330 756 326 742 Q346 748 358 758 Z"/>
+    <path d="M336 818 Q368 812 384 798 Q364 800 342 808 Z"/>
+    <path d="M346 792 Q378 786 392 772 Q372 774 352 782 Z"/>
+    <path d="M356 766 Q384 760 396 748 Q376 750 362 756 Z"/>
+    <path d="M468 892 C464 828 438 776 392 728 C422 776 442 832 448 892 Z" fill="#51af52"/>
+  </g>
+  <!-- Portrait-Safe Lower-Left Ferns framing frog boulder -->
+  <g fill="#399449">
+    <path d="M518 892 C502 832 486 786 458 742 C488 772 518 818 544 892 Z"/>
+    <path d="M498 818 Q472 808 464 794 Q488 798 506 808 Z"/>
+    <path d="M486 790 Q462 778 456 764 Q480 770 494 780 Z"/>
+    <path d="M542 894 C535 832 532 780 542 742 C552 784 560 832 566 894 Z" fill="#57b556"/>
+  </g>
+  <!-- Portrait-Safe Lower-Right Ferns framing dino/lizard -->
+  <g fill="#368f48">
+    <path d="M1062 894 C1068 830 1072 780 1062 740 C1048 784 1042 832 1038 894 Z"/>
+    <path d="M1085 892 C1106 832 1126 788 1154 746 C1120 776 1090 822 1064 892 Z" fill="#56b355"/>
+    <path d="M1110 818 Q1136 808 1144 794 Q1120 798 1102 808 Z"/>
+    <path d="M1122 790 Q1146 778 1152 764 Q1128 770 1114 780 Z"/>
+  </g>
+  <!-- Right Wing Monstera & Ferns -->
+  <g>
+    <path d="M1576 905 C1586 802 1520 726 1444 720 C1462 756 1486 766 1496 780 C1474 784 1450 774 1434 768 C1428 798 1452 818 1470 826 C1448 834 1432 830 1416 824 C1412 862 1438 886 1466 905 Z" fill="#2d7c47"/>
+    <path d="M1355 905 C1340 825 1278 762 1208 770 C1232 798 1258 806 1268 820 C1246 822 1222 816 1208 808 C1208 846 1236 878 1275 905 Z" fill="#4aa250"/>
+    <path d="M1206 892 C1226 828 1252 778 1295 730 C1262 774 1238 828 1224 892 Z" fill="#3b9448"/>
+    <path d="M1248 812 Q1278 802 1288 788 Q1264 794 1244 804 Z" fill="#3b9448"/>
+    <path d="M1262 782 Q1288 772 1296 758 Q1272 764 1256 774 Z" fill="#3b9448"/>
+  </g>
+
+  <!-- Portrait-Safe Lower-Right Animal (tucked behind mossy boulder so it peeks playfully!) -->
+  <g stroke="#243d2a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(4 0)">
+    <path d="M1002 752 L1009 742 L1013 756 Z M1013 764 L1022 758 L1019 773 Z M1018 780 L1028 778 L1021 792 Z" fill="#f4b942"/>
+    <path d="M976 818 C978 786 982 768 994 762 C1008 756 1020 768 1020 794 L1018 820 Z" fill="#4eb35c"/>
+    <path d="M982 816 C983 792 988 779 998 779 C1004 779 1004 798 1002 816 Z" fill="#f6e7ae" stroke="none"/>
+    <ellipse cx="984" cy="765" rx="22" ry="16" fill="#70cc67"/>
+    <circle cx="984" cy="759" r="6" fill="#fffdf7"/>
+    <circle cx="982.5" cy="759" r="2.8" fill="#1e242b" stroke="none"/>
+    <circle cx="981.5" cy="758" r="1" fill="#ffffff" stroke="none"/>
+    <circle cx="969" cy="763" r="1.4" fill="#243d2a" stroke="none"/>
+    <circle cx="991" cy="769" r="3.6" fill="#f79f8b" opacity="0.7" stroke="none"/>
+    <path d="M966 769 Q976 776 986 771" fill="none" stroke="#243d2a" stroke-width="2.1"/>
+    <path d="M978 796 L964 785" fill="none" stroke="#5cc063" stroke-width="7"/>
+    <path d="M978 796 L964 785" fill="none" stroke="#243d2a" stroke-width="2.2"/>
+    <circle cx="963" cy="784" r="4" fill="#70cc67"/>
+  </g>
+
+  <!-- Mossy Jungle Boulders (bleed naturally past bottom edge y=910) -->
+  <!-- Left Wing Boulder -->
+  <g>
+    <path d="M188 910 C186 854 222 820 268 820 C316 820 350 854 348 910 Z" fill="#6d7c73"/>
+    <path d="M196 856 C208 826 244 820 268 820 C298 820 330 828 340 856 C318 842 292 852 266 844 C238 836 218 852 196 856 Z" fill="#6ebf55"/>
+    <ellipse cx="298" cy="874" rx="16" ry="7" fill="#59685e" opacity="0.55"/>
+  </g>
+  <!-- Portrait-Safe Lower-Left Mossy Boulder (seat for Tree Frog) -->
+  <g>
+    <path d="M530 910 C528 826 562 794 612 794 C664 794 696 826 694 910 Z" fill="#718176"/>
+    <path d="M538 838 C548 804 578 794 612 794 C648 794 676 806 686 838 C666 826 648 834 628 824 C606 814 584 832 566 826 C554 822 544 830 538 838 Z" fill="#74c258"/>
+    <ellipse cx="645" cy="862" rx="18" ry="8" fill="#5e6d63" opacity="0.6"/>
+  </g>
+  <!-- Portrait-Safe Lower-Right Mossy Boulder (baby dino peeks cheerfully behind it) -->
+  <g>
+    <path d="M902 910 C900 832 936 804 988 804 C1042 804 1076 834 1074 910 Z" fill="#6c7c71"/>
+    <path d="M908 842 C918 814 950 804 988 804 C1026 804 1054 814 1066 842 C1048 832 1026 840 1006 830 C982 820 960 836 940 830 C924 826 914 834 908 842 Z" fill="#70bd55"/>
+    <ellipse cx="1028" cy="870" rx="22" ry="9" fill="#59685e" opacity="0.55"/>
+  </g>
+  <!-- Right Wing Boulder -->
+  <g>
+    <path d="M1268 910 C1266 854 1298 822 1344 822 C1390 822 1422 854 1420 910 Z" fill="#6f7e74"/>
+    <path d="M1276 858 C1288 830 1320 822 1344 822 C1372 822 1404 830 1412 858 C1390 844 1364 854 1338 846 C1312 838 1292 852 1276 858 Z" fill="#69ba53"/>
+    <ellipse cx="1376" cy="876" rx="16" ry="7" fill="#59685e" opacity="0.55"/>
+  </g>
+
+  <!-- Soft contact shadow under Tree Frog -->
+  <ellipse cx="610" cy="804" rx="26" ry="5" fill="#2f6629" opacity="0.32"/>
+
+  <!-- Portrait-Safe Lower-Left Animal: Cheerful Green Tree Frog -->
+  <g stroke="#214628" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="584" cy="792" rx="12" ry="8" fill="#46a944" transform="rotate(-22 584 792)"/>
+    <ellipse cx="636" cy="792" rx="12" ry="8" fill="#46a944" transform="rotate(22 636 792)"/>
+    <ellipse cx="610" cy="784" rx="24" ry="20" fill="#56c14e"/>
+    <ellipse cx="610" cy="790" rx="15" ry="11" fill="#ddf7a3" stroke="none"/>
+    <circle cx="595" cy="764" r="10.5" fill="#56c14e"/>
+    <circle cx="625" cy="764" r="10.5" fill="#56c14e"/>
+    <circle cx="595" cy="763" r="6.5" fill="#ffe166"/>
+    <circle cx="625" cy="763" r="6.5" fill="#ffe166"/>
+    <circle cx="596" cy="762.5" r="3" fill="#1e242b" stroke="none"/>
+    <circle cx="624" cy="762.5" r="3" fill="#1e242b" stroke="none"/>
+    <circle cx="597" cy="761" r="1.2" fill="#ffffff" stroke="none"/>
+    <circle cx="625" cy="761" r="1.2" fill="#ffffff" stroke="none"/>
+    <circle cx="592" cy="780" r="3.8" fill="#f79f8b" opacity="0.72" stroke="none"/>
+    <circle cx="628" cy="780" r="3.8" fill="#f79f8b" opacity="0.72" stroke="none"/>
+    <path d="M598 780 Q610 788 622 780" fill="none" stroke="#214628" stroke-width="2.2"/>
+    <path d="M598 796 L595 805 M603 796 L602 805 M617 796 L618 805 M622 796 L625 805" fill="none" stroke="#368c3d" stroke-width="3.2"/>
+  </g>
+
+  <!-- Tropical Hibiscus Flowers (Coral, Sunset Orange & Sunny Gold) -->
+  <g transform="translate(936 816) scale(0.95)">
+    <g fill="#ef5b6c" stroke="#9e2a3c" stroke-width="1.5">
+      <circle cx="0" cy="-13" r="11"/>
+      <circle cx="12" cy="-4" r="11"/>
+      <circle cx="8" cy="11" r="11"/>
+      <circle cx="-8" cy="11" r="11"/>
+      <circle cx="-12" cy="-4" r="11"/>
+    </g>
+    <circle cx="0" cy="0" r="6" fill="#ffd94a"/>
+    <circle cx="0" cy="0" r="2.5" fill="#9e2a3c"/>
+  </g>
+  <g transform="translate(1038 824) scale(0.88)">
+    <g fill="#f8cb46" stroke="#b57d14" stroke-width="1.5">
+      <circle cx="0" cy="-13" r="11"/>
+      <circle cx="12" cy="-4" r="11"/>
+      <circle cx="8" cy="11" r="11"/>
+      <circle cx="-8" cy="11" r="11"/>
+      <circle cx="-12" cy="-4" r="11"/>
+    </g>
+    <circle cx="0" cy="0" r="6" fill="#ef5b6c"/>
+    <circle cx="0" cy="0" r="2.5" fill="#fff3b8"/>
+  </g>
+  <g transform="translate(996 862) scale(0.76)">
+    <g fill="#f58444" stroke="#a6421b" stroke-width="1.5">
+      <circle cx="0" cy="-13" r="11"/>
+      <circle cx="12" cy="-4" r="11"/>
+      <circle cx="8" cy="11" r="11"/>
+      <circle cx="-8" cy="11" r="11"/>
+      <circle cx="-12" cy="-4" r="11"/>
+    </g>
+    <circle cx="0" cy="0" r="6" fill="#ffe175"/>
+    <circle cx="0" cy="0" r="2.4" fill="#a6421b"/>
+  </g>
+  <g transform="translate(546 854) scale(0.75)">
+    <g fill="#f8cb46" stroke="#b57d14" stroke-width="1.5">
+      <circle cx="0" cy="-13" r="11"/>
+      <circle cx="12" cy="-4" r="11"/>
+      <circle cx="8" cy="11" r="11"/>
+      <circle cx="-8" cy="11" r="11"/>
+      <circle cx="-12" cy="-4" r="11"/>
+    </g>
+    <circle cx="0" cy="0" r="6" fill="#ef5b6c"/>
+  </g>
+  <g transform="translate(238 836) scale(0.95)">
+    <g fill="#ef5b6c" stroke="#9e2a3c" stroke-width="1.5">
+      <circle cx="0" cy="-13" r="11"/>
+      <circle cx="12" cy="-4" r="11"/>
+      <circle cx="8" cy="11" r="11"/>
+      <circle cx="-8" cy="11" r="11"/>
+      <circle cx="-12" cy="-4" r="11"/>
+    </g>
+    <circle cx="0" cy="0" r="6" fill="#ffd94a"/>
+  </g>
+  <g transform="translate(396 854) scale(0.84)">
+    <g fill="#f8cb46" stroke="#b57d14" stroke-width="1.5">
+      <circle cx="0" cy="-13" r="11"/>
+      <circle cx="12" cy="-4" r="11"/>
+      <circle cx="8" cy="11" r="11"/>
+      <circle cx="-8" cy="11" r="11"/>
+      <circle cx="-12" cy="-4" r="11"/>
+    </g>
+    <circle cx="0" cy="0" r="6" fill="#ef5b6c"/>
+  </g>
+  <g transform="translate(1248 844) scale(0.92)">
+    <g fill="#f58444" stroke="#a6421b" stroke-width="1.5">
+      <circle cx="0" cy="-13" r="11"/>
+      <circle cx="12" cy="-4" r="11"/>
+      <circle cx="8" cy="11" r="11"/>
+      <circle cx="-8" cy="11" r="11"/>
+      <circle cx="-12" cy="-4" r="11"/>
+    </g>
+    <circle cx="0" cy="0" r="6" fill="#ffe175"/>
+  </g>
+  <g transform="translate(1412 856) scale(0.9)">
+    <g fill="#ef5b6c" stroke="#9e2a3c" stroke-width="1.5">
+      <circle cx="0" cy="-13" r="11"/>
+      <circle cx="12" cy="-4" r="11"/>
+      <circle cx="8" cy="11" r="11"/>
+      <circle cx="-8" cy="11" r="11"/>
+      <circle cx="-12" cy="-4" r="11"/>
+    </g>
+    <circle cx="0" cy="0" r="6" fill="#ffd94a"/>
+  </g>
+
+  <!-- Subtle Ground Grass Tufts along Boulder Bases -->
+  <g fill="#2e6b34">
+    <path d="M518 900 L526 876 L534 900 L544 880 L548 900 Z"/>
+    <path d="M684 900 L692 874 L700 900 L708 882 L712 900 Z"/>
+    <path d="M888 900 L896 876 L904 900 L912 882 L916 900 Z"/>
+    <path d="M1066 900 L1074 876 L1082 900 L1090 882 L1094 900 Z"/>
   </g>
 </svg>

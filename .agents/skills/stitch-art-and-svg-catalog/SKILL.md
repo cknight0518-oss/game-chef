@@ -22,6 +22,14 @@ description: Use when building world theme packs, Starter Picture Catalog entrie
 - **`pictureOnly: true` decoding items:** Show the word **under the picture in Parent Review (`P8`) only**—hide it (do not render it) during child play (`C5`).
 - **Styled emoji frames:** Wrap backup emoji in a rounded pastel sticker frame (`min-width/height: 64px`, `font-size: clamp(2.5rem, 8vw, 4rem)`, `line-height: 1.15` so tall emoji never clip). Use `object-fit: contain` on `<img>` inside fixed square containers (zero CLS).
 
+## World Scene Standards (More Than a Color)
+
+Every world theme (`jungle`, Phase 1b `tracks`/`space`, and Phase 2's 7 worlds) must feel like a real illustrated place:
+
+- **Explicit recognizable scenery:** Include landmarks, vegetation/terrain, sky features, and friendly local creatures or objects—never a washed-out single-color tint.
+- **Vivid backdrop layer:** Display `.gc-world-bg` vividly (`opacity >= 0.85`) behind solid `var(--world-surface)` cards so child UI stays crisp and readable.
+- **Portrait-safe + landscape wing composition:** Because `.gc-world-bg` uses `object-fit: cover` on a `1600×900` canvas, portrait tablets crop the left and right edges. Place signature landmarks inside **both** the portrait-safe center band (`x = 480..1120`) and the landscape wings (`0..480`, `1120..1600`), while keeping the central card zone calm and uncluttered.
+
 ## Programmatic SVG Geometry Shapes (`js/ui/shapes.js` — `MATH.md` Step 7)
 
 Support `{ kind, rotation = 0, scaleX = 1, scaleY = 1, color = '#2f6f4e' }` for:
