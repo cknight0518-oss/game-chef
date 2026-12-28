@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Volcano">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="52" cy="24" r="12" fill="#f2efe9" stroke="#9ea39a" stroke-width="3"/>
+    <circle cx="66" cy="20" r="14" fill="#fffdf7" stroke="#9ea39a" stroke-width="3"/>
+    <circle cx="80" cy="26" r="10" fill="#f2efe9" stroke="#9ea39a" stroke-width="3"/>
+    <path d="M12 96 L44 42 H76 L108 96 Z" fill="#82614b"/>
+    <path d="M44 42 H76 L80 56 Q70 50 66 64 Q60 52 54 62 Q48 48 40 54 Z" fill="#f49d37"/>
+    <ellipse cx="60" cy="42" rx="16" ry="5" fill="#ffcf56"/>
+    <path d="M12 96 Q34 80 60 88 Q86 80 108 96 Z" fill="#5da65d"/>
+    <path d="M26 84 L38 66 L42 84 Z" fill="#6f523e" stroke="none"/>
+  </g>
+</svg>

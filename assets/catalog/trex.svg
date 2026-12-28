@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="T-Rex">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M48 72 L16 60 C22 76 34 86 50 86 Z" fill="#d97b43"/>
+    <rect x="44" y="80" width="14" height="22" rx="6" fill="#c46b37"/>
+    <rect x="64" y="80" width="14" height="22" rx="6" fill="#d97b43"/>
+    <path d="M52 20 L48 13 M62 19 L60 12 M44 30 L38 26" fill="none" stroke="#f4b942" stroke-width="4.5"/>
+    <path d="M42 62 C38 42 46 20 72 20 C90 20 100 30 98 42 C96 50 82 50 74 52 C80 62 84 82 64 88 C44 92 44 76 42 62 Z" fill="#e6894c"/>
+    <path d="M70 54 C76 62 78 76 70 84 C60 84 56 72 58 60 Z" fill="#f7deb8" stroke="none"/>
+    <path d="M76 64 L88 62 M88 62 L86 68" fill="none" stroke="#2f2b26" stroke-width="3.8"/>
+    <circle cx="70" cy="31" r="4.5" fill="#fffdf7"/>
+    <circle cx="71" cy="31" r="2.2" fill="#2f2b26" stroke="none"/>
+    <path d="M68 44 Q82 48 96 42" fill="none" stroke="#2f2b26" stroke-width="3.2"/>
+    <path d="M74 45 L77 50 L81 46 L86 49 L89 44" fill="#fffdf7" stroke="#2f2b26" stroke-width="2"/>
+    <circle cx="52" cy="58" r="3.5" fill="#be5c2b" stroke="none"/>
+    <circle cx="48" cy="70" r="3" fill="#be5c2b" stroke="none"/>
+  </g>
+</svg>

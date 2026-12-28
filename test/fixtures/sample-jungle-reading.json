@@ -1,0 +1,333 @@
+{
+  "schemaVersion": 1,
+  "id": "sample-jungle-reading-cvc",
+  "title": "Jungle Sound Explorers",
+  "subject": "reading",
+  "mode": "boss-quest",
+  "world": "jungle",
+  "phases": [
+    {
+      "id": "phase-1",
+      "title": "Sunny Jungle Words",
+      "boss": {
+        "id": "boss-giggle-rex",
+        "name": "Giggle Rex",
+        "archetype": "silly-dino",
+        "targetRight": 10,
+        "maxMisses": 3,
+        "introLine": "Roar-hee-hee! I am Giggle Rex! Show me your super reading ears, {name}!",
+        "winLine": "Whoa, {name}! You read every jungle clue and beat Giggle Rex!",
+        "kindLossLine": "Tee-hee! I got lucky that time, {name}! Tap Try Again and get me!"
+      },
+      "levels": [
+        {
+          "id": "lvl-cvc-jungle",
+          "title": "Read & Match Jungle Words",
+          "type": "pick",
+          "skillTag": "reading.cvc-decode",
+          "promptSpeak": "Sound out the word and tap its picture!",
+          "tip": "Point under each letter from left to right and blend the sounds smoothly together.",
+          "lesson": {
+            "watch": {
+              "speak": "Listen closely: [sound:s] [sound:u] [sound:n]. Sun! That matches the bright sun picture.",
+              "item": {
+                "id": "lesson-watch-sun",
+                "speak": "Sound out the word and tap its picture!",
+                "hint": "Start with the [sound:s] sound.",
+                "why": "[sound:s] [sound:u] [sound:n] makes sun!",
+                "data": {
+                  "promptDisplay": "sun",
+                  "pictureOnly": true,
+                  "choices": [
+                    { "id": "sun", "label": "sun", "artKey": "sun", "isCorrect": true },
+                    { "id": "bug", "label": "bug", "artKey": "bug", "isCorrect": false },
+                    { "id": "mug", "label": "mug", "artKey": "mug", "isCorrect": false }
+                  ]
+                }
+              },
+              "highlightSteps": ["sun"]
+            },
+            "together": {
+              "speak": "Let's try one together! Sound out the word and tap the matching picture.",
+              "item": {
+                "id": "lesson-together-cat",
+                "speak": "Sound out the word and tap the matching picture.",
+                "hint": "Stretch the first sound [sound:c] and blend through the word.",
+                "why": "[sound:c] [sound:a] [sound:t] makes cat!",
+                "data": {
+                  "promptDisplay": "cat",
+                  "pictureOnly": true,
+                  "choices": [
+                    { "id": "cat", "label": "cat", "artKey": "cat", "isCorrect": true },
+                    { "id": "hat", "label": "hat", "artKey": "hat", "isCorrect": false },
+                    { "id": "bat", "label": "bat", "artKey": "bat", "isCorrect": false }
+                  ]
+                }
+              }
+            },
+            "yourTurn": {
+              "speak": "Your turn, {name}! Sound out the word and tap its picture.",
+              "item": {
+                "id": "lesson-turn-bug",
+                "speak": "Sound out the word and tap its picture.",
+                "hint": "Listen to the ending sound [sound:g].",
+                "why": "[sound:b] [sound:u] [sound:g] makes bug!",
+                "data": {
+                  "promptDisplay": "bug",
+                  "pictureOnly": true,
+                  "choices": [
+                    { "id": "bug", "label": "bug", "artKey": "bug", "isCorrect": true },
+                    { "id": "bus", "label": "bus", "artKey": "bus", "isCorrect": false },
+                    { "id": "rug", "label": "rug", "artKey": "rug", "isCorrect": false }
+                  ]
+                }
+              }
+            }
+          },
+          "items": [
+            {
+              "id": "cvc-sun",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Start with [sound:s] and blend smoothly across.",
+              "why": "[sound:s] [sound:u] [sound:n] makes sun!",
+              "data": {
+                "promptDisplay": "sun",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "sun", "label": "sun", "artKey": "sun", "isCorrect": true },
+                  { "id": "mug", "label": "mug", "artKey": "mug", "isCorrect": false },
+                  { "id": "bus", "label": "bus", "artKey": "bus", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-mug",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Start with the [sound:m] sound.",
+              "why": "[sound:m] [sound:u] [sound:g] makes mug!",
+              "data": {
+                "promptDisplay": "mug",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "mug", "label": "mug", "artKey": "mug", "isCorrect": true },
+                  { "id": "bug", "label": "bug", "artKey": "bug", "isCorrect": false },
+                  { "id": "rug", "label": "rug", "artKey": "rug", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-map",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Check the middle vowel sound [sound:a].",
+              "why": "[sound:m] [sound:a] [sound:p] makes map!",
+              "data": {
+                "promptDisplay": "map",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "map", "label": "map", "artKey": "map", "isCorrect": true },
+                  { "id": "mop", "label": "mop", "artKey": "mop", "isCorrect": false },
+                  { "id": "mug", "label": "mug", "artKey": "mug", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-mop",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Check the middle vowel sound [sound:o].",
+              "why": "[sound:m] [sound:o] [sound:p] makes mop!",
+              "data": {
+                "promptDisplay": "mop",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "mop", "label": "mop", "artKey": "mop", "isCorrect": true },
+                  { "id": "map", "label": "map", "artKey": "map", "isCorrect": false },
+                  { "id": "cup", "label": "cup", "artKey": "cup", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-fan",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Start with the gentle [sound:f] sound.",
+              "why": "[sound:f] [sound:a] [sound:n] makes fan!",
+              "data": {
+                "promptDisplay": "fan",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "fan", "label": "fan", "artKey": "fan", "isCorrect": true },
+                  { "id": "fox", "label": "fox", "artKey": "fox", "isCorrect": false },
+                  { "id": "sun", "label": "sun", "artKey": "sun", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-fox",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Listen to the middle [sound:o] sound.",
+              "why": "[sound:f] [sound:o] [sound:x] makes fox!",
+              "data": {
+                "promptDisplay": "fox",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "fox", "label": "fox", "artKey": "fox", "isCorrect": true },
+                  { "id": "fan", "label": "fan", "artKey": "fan", "isCorrect": false },
+                  { "id": "dog", "label": "dog", "artKey": "dog", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-bug",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Look closely at the last letter [sound:g].",
+              "why": "[sound:b] [sound:u] [sound:g] makes bug!",
+              "data": {
+                "promptDisplay": "bug",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "bug", "label": "bug", "artKey": "bug", "isCorrect": true },
+                  { "id": "bus", "label": "bus", "artKey": "bus", "isCorrect": false },
+                  { "id": "rug", "label": "rug", "artKey": "rug", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-bus",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Listen to the [sound:s] sound at the end.",
+              "why": "[sound:b] [sound:u] [sound:s] makes bus!",
+              "data": {
+                "promptDisplay": "bus",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "bus", "label": "bus", "artKey": "bus", "isCorrect": true },
+                  { "id": "bug", "label": "bug", "artKey": "bug", "isCorrect": false },
+                  { "id": "cup", "label": "cup", "artKey": "cup", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-rug",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Start with the [sound:r] sound.",
+              "why": "[sound:r] [sound:u] [sound:g] makes rug!",
+              "data": {
+                "promptDisplay": "rug",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "rug", "label": "rug", "artKey": "rug", "isCorrect": true },
+                  { "id": "mug", "label": "mug", "artKey": "mug", "isCorrect": false },
+                  { "id": "bug", "label": "bug", "artKey": "bug", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-cat",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Start with the [sound:c] sound.",
+              "why": "[sound:c] [sound:a] [sound:t] makes cat!",
+              "data": {
+                "promptDisplay": "cat",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "cat", "label": "cat", "artKey": "cat", "isCorrect": true },
+                  { "id": "hat", "label": "hat", "artKey": "hat", "isCorrect": false },
+                  { "id": "bat", "label": "bat", "artKey": "bat", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-hat",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Start with the breezy [sound:h] sound.",
+              "why": "[sound:h] [sound:a] [sound:t] makes hat!",
+              "data": {
+                "promptDisplay": "hat",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "hat", "label": "hat", "artKey": "hat", "isCorrect": true },
+                  { "id": "cat", "label": "cat", "artKey": "cat", "isCorrect": false },
+                  { "id": "bat", "label": "bat", "artKey": "bat", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-bat",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Start with the [sound:b] sound.",
+              "why": "[sound:b] [sound:a] [sound:t] makes bat!",
+              "data": {
+                "promptDisplay": "bat",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "bat", "label": "bat", "artKey": "bat", "isCorrect": true },
+                  { "id": "cat", "label": "cat", "artKey": "cat", "isCorrect": false },
+                  { "id": "hat", "label": "hat", "artKey": "hat", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-pig",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Start with [sound:p] and listen for the middle [sound:i].",
+              "why": "[sound:p] [sound:i] [sound:g] makes pig!",
+              "data": {
+                "promptDisplay": "pig",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "pig", "label": "pig", "artKey": "pig", "isCorrect": true },
+                  { "id": "dog", "label": "dog", "artKey": "dog", "isCorrect": false },
+                  { "id": "bug", "label": "bug", "artKey": "bug", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-dog",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Start with [sound:d] and check the middle [sound:o].",
+              "why": "[sound:d] [sound:o] [sound:g] makes dog!",
+              "data": {
+                "promptDisplay": "dog",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "dog", "label": "dog", "artKey": "dog", "isCorrect": true },
+                  { "id": "pig", "label": "pig", "artKey": "pig", "isCorrect": false },
+                  { "id": "fox", "label": "fox", "artKey": "fox", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-cup",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Look at the ending sound [sound:p].",
+              "why": "[sound:c] [sound:u] [sound:p] makes cup!",
+              "data": {
+                "promptDisplay": "cup",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "cup", "label": "cup", "artKey": "cup", "isCorrect": true },
+                  { "id": "cat", "label": "cat", "artKey": "cat", "isCorrect": false },
+                  { "id": "mop", "label": "mop", "artKey": "mop", "isCorrect": false }
+                ]
+              }
+            },
+            {
+              "id": "cvc-bed",
+              "speak": "Sound out this word and tap the matching picture!",
+              "hint": "Check the middle vowel sound [sound:e].",
+              "why": "[sound:b] [sound:e] [sound:d] makes bed!",
+              "data": {
+                "promptDisplay": "bed",
+                "pictureOnly": true,
+                "choices": [
+                  { "id": "bed", "label": "bed", "artKey": "bed", "isCorrect": true },
+                  { "id": "bat", "label": "bat", "artKey": "bat", "isCorrect": false },
+                  { "id": "bus", "label": "bus", "artKey": "bus", "isCorrect": false }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

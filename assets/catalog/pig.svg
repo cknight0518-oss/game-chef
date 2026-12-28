@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Pig">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M26 42 Q18 20 40 30 Z" fill="#f49fb1"/>
+    <path d="M94 42 Q102 20 80 30 Z" fill="#f49fb1"/>
+    <circle cx="60" cy="64" r="36" fill="#fab7c5"/>
+    <circle cx="44" cy="54" r="4" fill="#2f2b26" stroke="none"/>
+    <circle cx="76" cy="54" r="4" fill="#2f2b26" stroke="none"/>
+    <circle cx="32" cy="68" r="6" fill="#f08ea3" opacity="0.55" stroke="none"/>
+    <circle cx="88" cy="68" r="6" fill="#f08ea3" opacity="0.55" stroke="none"/>
+    <ellipse cx="60" cy="71" rx="18" ry="12" fill="#f493a8"/>
+    <ellipse cx="53" cy="71" rx="3.2" ry="4.5" fill="#703b46" stroke="none"/>
+    <ellipse cx="67" cy="71" rx="3.2" ry="4.5" fill="#703b46" stroke="none"/>
+    <path d="M48 88 Q60 94 72 88" fill="none" stroke="#2f2b26" stroke-width="3"/>
+  </g>
+</svg>

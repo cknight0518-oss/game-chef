@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Berry">
+<g stroke="#2f2b26" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 30 C40 24 26 42 30 62 C34 82 50 100 60 102 C70 100 86 82 90 62 C94 42 80 24 60 30 Z" fill="#d94664"/>
+    <path d="M60 28 L52 14 M60 28 L42 30 L32 22 L48 36 L60 28 L72 36 L88 22 L78 30 L60 28 Z" fill="#5aa854"/>
+    <path d="M38 30 Q60 44 82 30 L74 22 L60 28 L46 22 Z" fill="#68ba61"/>
+    <ellipse cx="46" cy="52" rx="2.5" ry="4" fill="#ffe184" stroke="none"/>
+    <ellipse cx="60" cy="48" rx="2.5" ry="4" fill="#ffe184" stroke="none"/>
+    <ellipse cx="74" cy="52" rx="2.5" ry="4" fill="#ffe184" stroke="none"/>
+    <ellipse cx="48" cy="70" rx="2.5" ry="4" fill="#ffe184" stroke="none"/>
+    <ellipse cx="60" cy="68" rx="2.5" ry="4" fill="#ffe184" stroke="none"/>
+    <ellipse cx="72" cy="70" rx="2.5" ry="4" fill="#ffe184" stroke="none"/>
+    <ellipse cx="54" cy="85" rx="2.3" ry="3.8" fill="#ffe184" stroke="none"/>
+    <ellipse cx="66" cy="85" rx="2.3" ry="3.8" fill="#ffe184" stroke="none"/>
+  </g>
+</svg>

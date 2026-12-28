@@ -1,0 +1,409 @@
+{
+  "version": 1,
+  "items": {
+    "sun": {
+      "id": "sun",
+      "label": "Sun",
+      "emoji": "☀️",
+      "src": "assets/catalog/sun.svg",
+      "categories": [
+        "sound-s",
+        "cvc",
+        "nature",
+        "sky"
+      ]
+    },
+    "snake": {
+      "id": "snake",
+      "label": "Snake",
+      "emoji": "🐍",
+      "src": "assets/catalog/snake.svg",
+      "categories": [
+        "sound-s",
+        "animals",
+        "jungle"
+      ]
+    },
+    "sock": {
+      "id": "sock",
+      "label": "Sock",
+      "emoji": "🧦",
+      "src": "assets/catalog/sock.svg",
+      "categories": [
+        "sound-s",
+        "objects"
+      ]
+    },
+    "seal": {
+      "id": "seal",
+      "label": "Seal",
+      "emoji": "🦭",
+      "src": "assets/catalog/seal.svg",
+      "categories": [
+        "sound-s",
+        "animals"
+      ]
+    },
+    "soap": {
+      "id": "soap",
+      "label": "Soap",
+      "emoji": "🧼",
+      "src": "assets/catalog/soap.svg",
+      "categories": [
+        "sound-s",
+        "objects"
+      ]
+    },
+    "star": {
+      "id": "star",
+      "label": "Star",
+      "emoji": "⭐",
+      "src": "assets/catalog/star.svg",
+      "categories": [
+        "sound-s",
+        "countable",
+        "sky"
+      ]
+    },
+    "mug": {
+      "id": "mug",
+      "label": "Mug",
+      "emoji": "☕",
+      "src": "assets/catalog/mug.svg",
+      "categories": [
+        "sound-m",
+        "cvc",
+        "objects"
+      ]
+    },
+    "moon": {
+      "id": "moon",
+      "label": "Moon",
+      "emoji": "🌙",
+      "src": "assets/catalog/moon.svg",
+      "categories": [
+        "sound-m",
+        "nature",
+        "sky"
+      ]
+    },
+    "monkey": {
+      "id": "monkey",
+      "label": "Monkey",
+      "emoji": "🐒",
+      "src": "assets/catalog/monkey.svg",
+      "categories": [
+        "sound-m",
+        "animals",
+        "jungle"
+      ]
+    },
+    "map": {
+      "id": "map",
+      "label": "Map",
+      "emoji": "🗺️",
+      "src": "assets/catalog/map.svg",
+      "categories": [
+        "sound-m",
+        "cvc",
+        "objects",
+        "jungle"
+      ]
+    },
+    "mop": {
+      "id": "mop",
+      "label": "Mop",
+      "emoji": "🧹",
+      "src": "assets/catalog/mop.svg",
+      "categories": [
+        "sound-m",
+        "cvc",
+        "objects"
+      ]
+    },
+    "fan": {
+      "id": "fan",
+      "label": "Fan",
+      "emoji": "🪭",
+      "src": "assets/catalog/fan.svg",
+      "categories": [
+        "sound-f",
+        "cvc",
+        "objects"
+      ]
+    },
+    "fish": {
+      "id": "fish",
+      "label": "Fish",
+      "emoji": "🐟",
+      "src": "assets/catalog/fish.svg",
+      "categories": [
+        "sound-f",
+        "animals"
+      ]
+    },
+    "frog": {
+      "id": "frog",
+      "label": "Frog",
+      "emoji": "🐸",
+      "src": "assets/catalog/frog.svg",
+      "categories": [
+        "sound-f",
+        "animals",
+        "jungle"
+      ]
+    },
+    "fern": {
+      "id": "fern",
+      "label": "Fern",
+      "emoji": "🌿",
+      "src": "assets/catalog/fern.svg",
+      "categories": [
+        "sound-f",
+        "nature",
+        "jungle"
+      ]
+    },
+    "fox": {
+      "id": "fox",
+      "label": "Fox",
+      "emoji": "🦊",
+      "src": "assets/catalog/fox.svg",
+      "categories": [
+        "sound-f",
+        "cvc",
+        "animals"
+      ]
+    },
+    "bug": {
+      "id": "bug",
+      "label": "Bug",
+      "emoji": "🐞",
+      "src": "assets/catalog/bug.svg",
+      "categories": [
+        "cvc",
+        "animals",
+        "jungle"
+      ]
+    },
+    "bus": {
+      "id": "bus",
+      "label": "Bus",
+      "emoji": "🚌",
+      "src": "assets/catalog/bus.svg",
+      "categories": [
+        "cvc",
+        "vehicles"
+      ]
+    },
+    "rug": {
+      "id": "rug",
+      "label": "Rug",
+      "emoji": "🧶",
+      "src": "assets/catalog/rug.svg",
+      "categories": [
+        "cvc",
+        "objects"
+      ]
+    },
+    "cat": {
+      "id": "cat",
+      "label": "Cat",
+      "emoji": "🐱",
+      "src": "assets/catalog/cat.svg",
+      "categories": [
+        "cvc",
+        "animals"
+      ]
+    },
+    "hat": {
+      "id": "hat",
+      "label": "Hat",
+      "emoji": "👒",
+      "src": "assets/catalog/hat.svg",
+      "categories": [
+        "cvc",
+        "objects"
+      ]
+    },
+    "pig": {
+      "id": "pig",
+      "label": "Pig",
+      "emoji": "🐷",
+      "src": "assets/catalog/pig.svg",
+      "categories": [
+        "cvc",
+        "animals"
+      ]
+    },
+    "dog": {
+      "id": "dog",
+      "label": "Dog",
+      "emoji": "🐶",
+      "src": "assets/catalog/dog.svg",
+      "categories": [
+        "cvc",
+        "animals"
+      ]
+    },
+    "bat": {
+      "id": "bat",
+      "label": "Bat",
+      "emoji": "🦇",
+      "src": "assets/catalog/bat.svg",
+      "categories": [
+        "cvc",
+        "animals"
+      ]
+    },
+    "cup": {
+      "id": "cup",
+      "label": "Cup",
+      "emoji": "🥤",
+      "src": "assets/catalog/cup.svg",
+      "categories": [
+        "cvc",
+        "objects"
+      ]
+    },
+    "bed": {
+      "id": "bed",
+      "label": "Bed",
+      "emoji": "🛏️",
+      "src": "assets/catalog/bed.svg",
+      "categories": [
+        "cvc",
+        "objects"
+      ]
+    },
+    "egg": {
+      "id": "egg",
+      "label": "Egg",
+      "emoji": "🥚",
+      "src": "assets/catalog/egg.svg",
+      "categories": [
+        "countable",
+        "food",
+        "jungle"
+      ]
+    },
+    "leaf": {
+      "id": "leaf",
+      "label": "Leaf",
+      "emoji": "🍃",
+      "src": "assets/catalog/leaf.svg",
+      "categories": [
+        "countable",
+        "nature",
+        "jungle"
+      ]
+    },
+    "apple": {
+      "id": "apple",
+      "label": "Apple",
+      "emoji": "🍎",
+      "src": "assets/catalog/apple.svg",
+      "categories": [
+        "countable",
+        "food"
+      ]
+    },
+    "berry": {
+      "id": "berry",
+      "label": "Berry",
+      "emoji": "🍓",
+      "src": "assets/catalog/berry.svg",
+      "categories": [
+        "countable",
+        "food",
+        "jungle"
+      ]
+    },
+    "rock": {
+      "id": "rock",
+      "label": "Rock",
+      "emoji": "🪨",
+      "src": "assets/catalog/rock.svg",
+      "categories": [
+        "countable",
+        "nature",
+        "jungle"
+      ]
+    },
+    "acorn": {
+      "id": "acorn",
+      "label": "Acorn",
+      "emoji": "🌰",
+      "src": "assets/catalog/acorn.svg",
+      "categories": [
+        "countable",
+        "nature"
+      ]
+    },
+    "dino": {
+      "id": "dino",
+      "label": "Dino",
+      "emoji": "🦕",
+      "src": "assets/catalog/dino.svg",
+      "categories": [
+        "jungle",
+        "dinosaurs",
+        "animals"
+      ]
+    },
+    "trex": {
+      "id": "trex",
+      "label": "T-Rex",
+      "emoji": "🦖",
+      "src": "assets/catalog/trex.svg",
+      "categories": [
+        "jungle",
+        "dinosaurs",
+        "animals"
+      ]
+    },
+    "triceratops": {
+      "id": "triceratops",
+      "label": "Triceratops",
+      "emoji": "🦕",
+      "src": "assets/catalog/triceratops.svg",
+      "categories": [
+        "jungle",
+        "dinosaurs",
+        "animals"
+      ]
+    },
+    "volcano": {
+      "id": "volcano",
+      "label": "Volcano",
+      "emoji": "🌋",
+      "src": "assets/catalog/volcano.svg",
+      "categories": [
+        "jungle",
+        "nature"
+      ]
+    },
+    "banana": {
+      "id": "banana",
+      "label": "Banana",
+      "emoji": "🍌",
+      "src": "assets/catalog/banana.svg",
+      "categories": [
+        "jungle",
+        "food",
+        "countable"
+      ]
+    },
+    "truck": {
+      "id": "truck",
+      "label": "Truck",
+      "emoji": "🚚",
+      "src": "assets/catalog/truck.svg",
+      "categories": [
+        "jungle",
+        "vehicles",
+        "objects"
+      ]
+    }
+  }
+}

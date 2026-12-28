@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Jungle buddy dino">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M30 82 C16 80 12 68 18 62 C26 68 32 70 38 72 Z" fill="#5da66b"/>
+    <rect x="44" y="88" width="14" height="18" rx="6" fill="#5da66b"/>
+    <rect x="64" y="88" width="14" height="18" rx="6" fill="#5da66b"/>
+    <path d="M84 62 Q98 46 102 36" fill="none" stroke="#6ebd7b" stroke-width="11"/>
+    <path d="M84 62 Q98 46 102 36" fill="none" stroke="#2f2b26" stroke-width="3.5"/>
+    <circle cx="102" cy="36" r="5" fill="#77c985"/>
+    <path d="M34 72 C32 48 44 26 62 24 C80 22 92 42 90 68 C88 92 36 96 34 72 Z" fill="#77c985"/>
+    <path d="M48 66 C54 62 72 62 76 70 C80 86 44 88 48 66 Z" fill="#f6e7ae" stroke="none"/>
+    <path d="M40 61 Q62 75 86 61 L78 75 L62 69 L46 75 Z" fill="#f2845c"/>
+    <path d="M52 24 L48 16 L58 20 Z M62 22 L62 12 L68 21 Z M72 24 L78 16 L76 26 Z" fill="#f4b942"/>
+    <circle cx="52" cy="40" r="5.5" fill="#fffdf7"/>
+    <circle cx="53" cy="40" r="2.8" fill="#2f2b26" stroke="none"/>
+    <circle cx="74" cy="40" r="5.5" fill="#fffdf7"/>
+    <circle cx="75" cy="40" r="2.8" fill="#2f2b26" stroke="none"/>
+    <circle cx="43" cy="48" r="4.5" fill="#f79f8b" opacity="0.65" stroke="none"/>
+    <circle cx="82" cy="48" r="4.5" fill="#f79f8b" opacity="0.65" stroke="none"/>
+    <path d="M52 50 Q63 58 74 50" fill="none" stroke="#2f2b26" stroke-width="3.2"/>
+    <path d="M36 66 L26 60" fill="none" stroke="#6ebd7b" stroke-width="9"/>
+    <path d="M36 66 L26 60" fill="none" stroke="#2f2b26" stroke-width="3.5"/>
+  </g>
+</svg>

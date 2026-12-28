@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Truck">
+<g stroke="#2f2b26" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M16 58 H26 V44 C26 36 32 32 42 32 H68 C76 32 82 40 84 50 L102 54 C106 56 106 68 102 72 H16 Z" fill="#df5b49"/>
+    <path d="M36 40 H64 C69 40 73 44 74 52 H36 Z" fill="#bfe8f2"/>
+    <rect x="20" y="60" width="84" height="6" fill="#f7c844" stroke="none"/>
+    <circle cx="34" cy="82" r="19" fill="#3a3d40"/>
+    <circle cx="34" cy="82" r="8" fill="#f7c844"/>
+    <circle cx="84" cy="82" r="19" fill="#3a3d40"/>
+    <circle cx="84" cy="82" r="8" fill="#f7c844"/>
+    <circle cx="34" cy="82" r="3" fill="#3a3d40" stroke="none"/>
+    <circle cx="84" cy="82" r="3" fill="#3a3d40" stroke="none"/>
+  </g>
+</svg>

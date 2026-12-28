@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" aria-hidden="true">
+  <defs>
+    <linearGradient id="jungle-bg-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff4d1"/>
+      <stop offset="55%" stop-color="#eef7df"/>
+      <stop offset="100%" stop-color="#d7ecc8"/>
+    </linearGradient>
+    <linearGradient id="jungle-bg-hill-far" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#b9d8ad"/>
+      <stop offset="100%" stop-color="#96c18b"/>
+    </linearGradient>
+    <linearGradient id="jungle-bg-hill-mid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8ec07e"/>
+      <stop offset="100%" stop-color="#6fa663"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="1600" height="900" fill="url(#jungle-bg-sky)"/>
+  <circle cx="1310" cy="185" r="95" fill="#f9d877" opacity="0.65"/>
+  <circle cx="1310" cy="185" r="68" fill="#ffe79e" opacity="0.9"/>
+  <g fill="#fffdf4" opacity="0.72">
+    <ellipse cx="290" cy="165" rx="90" ry="34"/>
+    <ellipse cx="350" cy="150" rx="64" ry="28"/>
+    <ellipse cx="1010" cy="140" rx="76" ry="26"/>
+    <ellipse cx="1065" cy="130" rx="52" ry="22"/>
+  </g>
+  <g opacity="0.82" transform="translate(-145 0)">
+    <circle cx="1180" cy="285" r="30" fill="#fffaf0"/>
+    <circle cx="1212" cy="264" r="38" fill="#fffdf4"/>
+    <circle cx="1250" cy="282" r="26" fill="#fffaf0"/>
+    <path d="M1070 590 L1185 335 H1255 L1375 590 Z" fill="#a88b76"/>
+    <path d="M1185 335 H1255 L1270 375 Q1240 360 1222 385 Q1204 358 1170 372 Z" fill="#f4b942" opacity="0.8"/>
+  </g>
+  <path d="M0 540 Q320 470 680 545 T1360 520 Q1500 500 1600 530 V900 H0 Z" fill="url(#jungle-bg-hill-far)"/>
+  <path d="M0 645 Q280 585 600 660 T1240 650 Q1450 615 1600 645 V900 H0 Z" fill="url(#jungle-bg-hill-mid)"/>
+  <path d="M0 760 Q400 715 800 755 T1600 735 V900 H0 Z" fill="#598f4f"/>
+  <g fill="#42753d" opacity="0.9">
+    <path d="M-20 900 C20 710 120 620 220 560 C175 680 140 780 130 900 Z"/>
+    <path d="M40 900 C60 760 175 700 290 675 C210 765 180 830 170 900 Z"/>
+    <path d="M1620 900 C1580 700 1480 610 1380 555 C1425 680 1460 780 1470 900 Z"/>
+    <path d="M1560 900 C1540 760 1425 700 1310 675 C1390 765 1420 830 1430 900 Z"/>
+  </g>
+  <g fill="#2d6a4f" opacity="0.88">
+    <ellipse cx="75" cy="835" rx="68" ry="26" transform="rotate(-24 75 835)"/>
+    <ellipse cx="145" cy="860" rx="62" ry="22" transform="rotate(14 145 860)"/>
+    <ellipse cx="1520" cy="830" rx="70" ry="26" transform="rotate(24 1520 830)"/>
+    <ellipse cx="1445" cy="860" rx="60" ry="22" transform="rotate(-12 1445 860)"/>
+  </g>
+  <g fill="#6ba25b" opacity="0.72">
+    <ellipse cx="320" cy="830" rx="56" ry="14"/>
+    <ellipse cx="1260" cy="825" rx="58" ry="14"/>
+    <circle cx="290" cy="818" r="14" fill="#f4b942" opacity="0.85"/>
+    <circle cx="1290" cy="812" r="12" fill="#f27a54" opacity="0.78"/>
+  </g>
+</svg>
