@@ -511,7 +511,7 @@ test('shape object satisfies visual check when capabilities.shapesEnabled is tru
     catalog: CATALOG,
   });
   assert.equal(badShapeRes.ok, false);
-  assert.ok(codes(badShapeRes.errors).includes('MISSING_PICTURE'));
+  assert.ok(codes(badShapeRes.errors).includes('BAD_ENUM'));
 });
 
 test('MISSING_PICTURE blocks missing artKey without emoji, allows backup emoji, and allows printed-word choices', () => {
@@ -965,4 +965,188 @@ test('computeContentHash is deterministic across key ordering and changes on any
   assert.match(hashA, /^[0-9a-f]{16}$/);
   assert.equal(hashA, hashB);
   assert.notEqual(hashA, hashC);
+});
+
+test('checkGame strips walkthrough recursively from game, phase, lesson, and choice/bin/card objects', () => {
+  const game = makeValidPickGame();
+  game.walkthrough = 'top-level walkthrough';
+  game.phases[0].walkthrough = 'phase walkthrough';
+  game.phases[0].levels[0].lesson.walkthrough = 'lesson walkthrough';
+  game.phases[0].levels[0].items[0].data.choices[0].walkthrough = 'choice walkthrough';
+
+  const sortGame = makeValidPickGame();
+  sortGame.phases[0].levels[0].type = 'sort';
+  sortGame.phases[0].levels[0].items = Array.from({ length: 15 }, (_, i) => ({
+    id: `sw-${i}`,
+    speak: `Sort walkthrough ${i}`,
+    hint: 'Look closely.',
+    why: 'Matches bin.',
+    data: {
+      bins: [
+        { id: 'b1', label: 'A', walkthrough: 'bin walkthrough' },
+        { id: 'b2', label: 'B' },
+      ],
+      card: { id: `swc-${i}`, label: `Card ${i}`, binId: 'b1', walkthrough: 'card walkthrough' },
+    },
+  }));
+
+  const pickRes = checkGame(game, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(pickRes.ok, true);
+  assert.equal('walkthrough' in pickRes.game, false);
+  assert.equal('walkthrough' in pickRes.game.phases[0], false);
+  assert.equal('walkthrough' in pickRes.game.phases[0].levels[0].lesson, false);
+  assert.equal('walkthrough' in pickRes.game.phases[0].levels[0].items[0].data.choices[0], false);
+  assert.equal(game.walkthrough, 'top-level walkthrough');
+
+  const sortRes = checkGame(sortGame, { capabilities: makeExpandedCapabilities(), catalog: CATALOG });
+  assert.equal(sortRes.ok, true);
+  assert.equal('walkthrough' in sortRes.game.phases[0].levels[0].items[0].data.bins[0], false);
+  assert.equal('walkthrough' in sortRes.game.phases[0].levels[0].items[0].data.card, false);
+});
+
+test('sort and order validate artKey and shape even when bin or card counts are invalid', () => {
+  const expanded = makeExpandedCapabilities({ shapesEnabled: false });
+
+  const sortGame = makeValidPickGame();
+  sortGame.phases[0].levels[0].type = 'sort';
+  sortGame.phases[0].levels[0].items = Array.from({ length: 15 }, (_, i) => ({
+    id: `sv-${i}`,
+    speak: `Sort visual ${i}`,
+    hint: 'Check bin.',
+    why: 'Matches bin.',
+    data: i === 0
+      ? {
+          bins: [{ id: 'b1', artKey: 'missing-bin-art', label: 'Bad Bin' }],
+          card: { id: 'bad-card', shape: { kind: 'triangle' }, binId: 'nope' },
+        }
+      : {
+          bins: [{ id: 'b1', label: 'A' }, { id: 'b2', label: 'B' }],
+          card: { id: `sc-${i}`, label: `Card ${i}`, binId: 'b1' },
+        },
+  }));
+
+  const rSort = checkGame(sortGame, { capabilities: expanded, catalog: CATALOG });
+  assert.ok(rSort.errors.some((e) => e.code === 'WRONG_CHOICE_COUNT' && e.path === '$.phases[0].levels[0].items[0].data.bins'));
+  assert.ok(rSort.errors.some((e) => e.code === 'MISSING_PICTURE' && e.path === '$.phases[0].levels[0].items[0].data.bins[0]'));
+  assert.ok(rSort.errors.some((e) => e.code === 'WRONG_CHOICE_COUNT' && e.path === '$.phases[0].levels[0].items[0].data.card'));
+  assert.ok(rSort.errors.some((e) => e.code === 'UNSUPPORTED_IN_BUILD' && e.path === '$.phases[0].levels[0].items[0].data.card.shape'));
+
+  const orderGame = makeValidPickGame();
+  orderGame.phases[0].levels[0].type = 'order';
+  orderGame.phases[0].levels[0].items = Array.from({ length: 15 }, (_, i) => ({
+    id: `ov-${i}`,
+    speak: `Order visual ${i}`,
+    hint: 'Start small.',
+    why: 'Correct order.',
+    data: {
+      cards: i === 0
+        ? [
+            { id: 'oc-1', artKey: 'missing-order-art', label: '1', position: 0 },
+            { id: 'oc-2', shape: { kind: 'circle' }, label: '2', position: 1 },
+          ]
+        : Array.from({ length: 3 }, (_, j) => ({ id: `oc-${i}-${j}`, label: `${j + 1}`, position: j })),
+    },
+  }));
+
+  const rOrder = checkGame(orderGame, { capabilities: expanded, catalog: CATALOG });
+  assert.ok(rOrder.errors.some((e) => e.code === 'WRONG_CHOICE_COUNT' && e.path === '$.phases[0].levels[0].items[0].data.cards'));
+  assert.ok(rOrder.errors.some((e) => e.code === 'MISSING_PICTURE' && e.path === '$.phases[0].levels[0].items[0].data.cards[0]'));
+  assert.ok(rOrder.errors.some((e) => e.code === 'UNSUPPORTED_IN_BUILD' && e.path === '$.phases[0].levels[0].items[0].data.cards[1].shape'));
+});
+
+test('invalid shape.kind is blocked without fallthrough when shapesEnabled is true even with label, artKey, or emoji', () => {
+  const game = makeValidPickGame();
+  game.phases[0].levels[0].items[0].data = {
+    pictureOnly: false,
+    choices: [
+      { id: 'sh-1', label: 'Triangle', artKey: 'sun', emoji: '🔺', shape: { kind: 'starburst' }, isCorrect: true },
+      { id: 'sh-2', label: 'Square', isCorrect: false },
+    ],
+  };
+
+  const res = checkGame(game, { capabilities: makeExpandedCapabilities({ shapesEnabled: true }), catalog: CATALOG });
+  assert.equal(res.ok, false);
+  assert.ok(res.errors.some((e) => e.code === 'BAD_ENUM' && e.path === '$.phases[0].levels[0].items[0].data.choices[0].shape.kind'));
+});
+
+test('missing validates sequence presence, single null gap, step/skipBy, and answer matching', () => {
+  const expanded = makeExpandedCapabilities();
+  const makeMissingGame = (overrides) => {
+    const g = makeValidPickGame();
+    g.phases[0].levels[0].type = 'missing';
+    g.phases[0].levels[0].items = Array.from({ length: 15 }, (_, i) => ({
+      id: `ms-${i}`,
+      speak: `Find the missing number in row ${i + 1}.`,
+      hint: 'Count forward along the row.',
+      why: 'It keeps the pattern going!',
+      data: i === 0 && overrides
+        ? overrides
+        : { sequence: [i + 1, i + 2, null, i + 4], answer: i + 3, choices: [i + 2, i + 3, i + 4] },
+    }));
+    return g;
+  };
+
+  // Valid constant step
+  assert.equal(checkGame(makeMissingGame({ sequence: [1, 2, null, 4], answer: 3, choices: [2, 3, 4] }), { capabilities: expanded, catalog: CATALOG }).ok, true);
+  // Valid skipBy
+  assert.equal(checkGame(makeMissingGame({ sequence: [2, 4, null, 8], answer: 6, skipBy: 2, choices: [5, 6, 7] }), { capabilities: expanded, catalog: CATALOG }).ok, true);
+
+  // Invalid cases
+  const invalidCases = [
+    ['missing sequence', { answer: 3, choices: [2, 3, 4] }],
+    ['0 null gaps', { sequence: [1, 2, 3, 4], answer: 3, choices: [2, 3, 4] }],
+    ['2 null gaps', { sequence: [1, null, null, 4], answer: 3, choices: [2, 3, 4] }],
+    ['constant-step mismatch', { sequence: [1, 2, null, 4], answer: 5, choices: [2, 4, 5] }],
+    ['inconsistent sequence', { sequence: [1, 3, null, 4], answer: 5, choices: [4, 5, 6] }],
+    ['skipBy mismatch', { sequence: [2, 4, null, 8], answer: 5, skipBy: 2, choices: [4, 5, 6] }],
+    ['skipBy inconsistent with sequence', { sequence: [2, 4, null, 8], answer: 6, skipBy: 3, choices: [5, 6, 7] }],
+    ['non-integer choices', { sequence: [1, 2, null, 4], answer: 3, choices: [2, 3, '4'] }],
+  ];
+
+  for (const [label, data] of invalidCases) {
+    const res = checkGame(makeMissingGame(data), { capabilities: expanded, catalog: CATALOG });
+    assert.equal(res.ok, false, `expected failure for ${label}`);
+    assert.ok(codes(res.errors).includes('BAD_MATH'), `expected BAD_MATH for ${label}, got ${codes(res.errors).join(', ')}`);
+  }
+});
+
+test('give and missing generate blocks validate bounds, artKeys, and minItemsPerLevel when enabled', () => {
+  const expanded = makeExpandedCapabilities();
+
+  const makeGenGame = (type, generate) => {
+    const g = makeValidPickGame();
+    const level = g.phases[0].levels[0];
+    level.type = type;
+    delete level.items;
+    level.generate = generate;
+    return g;
+  };
+
+  // Undersized give
+  const rGiveSmall = checkGame(makeGenGame('give', { from: 1, to: 5, artKeys: ['apple', 'egg'] }), { capabilities: expanded, catalog: CATALOG });
+  assert.ok(codes(rGiveSmall.errors).includes('TOO_FEW_ITEMS'));
+
+  // Missing artKeys on give
+  const rGiveNoArt = checkGame(makeGenGame('give', { from: 1, to: 15, artKeys: [] }), { capabilities: expanded, catalog: CATALOG });
+  assert.ok(codes(rGiveNoArt.errors).includes('MISSING_REQUIRED'));
+
+  // Bad bounds on give
+  const rGiveBadBounds = checkGame(makeGenGame('give', { from: 0, to: 21, artKeys: ['egg'] }), { capabilities: expanded, catalog: CATALOG });
+  assert.ok(codes(rGiveBadBounds.errors).includes('BAD_MATH'));
+
+  // Valid give
+  const rGiveOk = checkGame(makeGenGame('give', { from: 1, to: 8, artKeys: ['egg', 'leaf'] }), { capabilities: expanded, catalog: CATALOG });
+  assert.equal(rGiveOk.ok, true);
+
+  // Undersized missing
+  const rMissingSmall = checkGame(makeGenGame('missing', { from: 1, to: 10 }), { capabilities: expanded, catalog: CATALOG });
+  assert.ok(codes(rMissingSmall.errors).includes('TOO_FEW_ITEMS'));
+
+  // Bad bounds on missing
+  const rMissingBadBounds = checkGame(makeGenGame('missing', { from: 10, to: 5 }), { capabilities: expanded, catalog: CATALOG });
+  assert.ok(codes(rMissingBadBounds.errors).includes('BAD_MATH'));
+
+  // Valid missing
+  const rMissingOk = checkGame(makeGenGame('missing', { from: 1, to: 16 }), { capabilities: expanded, catalog: CATALOG });
+  assert.equal(rMissingOk.ok, true);
 });

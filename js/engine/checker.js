@@ -273,47 +273,22 @@ function deepClone(value) {
   return value;
 }
 
-function stripWalkthroughFields(game) {
-  if (!Array.isArray(game.phases)) {
-    return game;
-  }
-  for (const phase of game.phases) {
-    if (!isPlainObject(phase) || !Array.isArray(phase.levels)) {
-      continue;
+function stripWalkthroughFields(node) {
+  if (Array.isArray(node)) {
+    for (const element of node) {
+      stripWalkthroughFields(element);
     }
-    for (const level of phase.levels) {
-      if (!isPlainObject(level)) {
-        continue;
-      }
-      delete level.walkthrough;
-      if (isPlainObject(level.lesson)) {
-        for (const step of ['watch', 'together', 'yourTurn']) {
-          const stepObj = level.lesson[step];
-          if (isPlainObject(stepObj)) {
-            delete stepObj.walkthrough;
-            if (isPlainObject(stepObj.item)) {
-              delete stepObj.item.walkthrough;
-              if (isPlainObject(stepObj.item.data)) {
-                delete stepObj.item.data.walkthrough;
-              }
-            }
-          }
-        }
-      }
-      if (Array.isArray(level.items)) {
-        for (const item of level.items) {
-          if (!isPlainObject(item)) {
-            continue;
-          }
-          delete item.walkthrough;
-          if (isPlainObject(item.data)) {
-            delete item.data.walkthrough;
-          }
-        }
-      }
+    return node;
+  }
+  if (isPlainObject(node)) {
+    if (Object.prototype.hasOwnProperty.call(node, 'walkthrough')) {
+      delete node.walkthrough;
+    }
+    for (const value of Object.values(node)) {
+      stripWalkthroughFields(value);
     }
   }
-  return game;
+  return node;
 }
 
 function scanUnsafeStrings(value, path, addError) {
@@ -675,9 +650,16 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
         );
         return;
       }
-      if (isValidShape(entry.shape)) {
+      if (!isValidShape(entry.shape)) {
+        const isObj = isPlainObject(entry.shape);
+        addError(
+          'BAD_ENUM',
+          isObj ? `${entryPath}.shape.kind` : `${entryPath}.shape`,
+          `Question '${contextLabel}' uses shape '${isObj ? entry.shape.kind : String(entry.shape)}', which isn't in the kit.`,
+        );
         return;
       }
+      return;
     }
 
     const hasArtKey = typeof entry.artKey === 'string' && entry.artKey.trim().length > 0;
@@ -866,7 +848,12 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
         }
 
         if (hasGenerate) {
-          if (typeValidV1 && Array.isArray(capabilities.generateTypes) && !capabilities.generateTypes.includes(level.type)) {
+          const generateAllowed =
+            typeValidV1 &&
+            Array.isArray(capabilities.generateTypes) &&
+            capabilities.generateTypes.includes(level.type);
+
+          if (typeValidV1 && !generateAllowed) {
             addError(
               'UNSUPPORTED_IN_BUILD',
               `${lPath}.generate`,
@@ -874,7 +861,7 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
             );
           }
 
-          if (level.type === 'count') {
+          if (generateAllowed && (level.type === 'count' || level.type === 'give' || level.type === 'missing')) {
             const gen = level.generate;
             const validBounds =
               Number.isInteger(gen.from) &&
@@ -887,50 +874,64 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
               addError(
                 'BAD_MATH',
                 `${lPath}.generate`,
-                "Count generator range must be whole numbers from 1 to 20, with 'from' no higher than 'to'.",
+                "Generator range must be whole numbers from 1 to 20, with 'from' no higher than 'to'.",
               );
             }
 
-            if (!Array.isArray(gen.artKeys) || gen.artKeys.length === 0) {
-              addError(
-                'MISSING_REQUIRED',
-                `${lPath}.generate.artKeys`,
-                `Level '${levelLabel}' needs at least one picture key in generate.artKeys.`,
-              );
-            } else {
-              gen.artKeys.forEach((artKey, kIdx) => {
-                if (!nonEmptyString(artKey)) {
-                  addError(
-                    'MISSING_PICTURE',
-                    `${lPath}.generate.artKeys[${kIdx}]`,
-                    `Level '${levelLabel}' has a blank picture key in generate.artKeys.`,
-                  );
-                  return;
-                }
-                const visual = resolveVisual({ artKey: artKey.trim() }, catalogItems);
-                if (visual.kind === 'error') {
-                  addError(
-                    'MISSING_PICTURE',
-                    `${lPath}.generate.artKeys[${kIdx}]`,
-                    `Count generator uses picture '${artKey}' which isn't in the picture list.`,
-                  );
-                }
-              });
+            if (level.type === 'count' || level.type === 'give') {
+              if (!Array.isArray(gen.artKeys) || gen.artKeys.length === 0) {
+                addError(
+                  'MISSING_REQUIRED',
+                  `${lPath}.generate.artKeys`,
+                  `Level '${levelLabel}' needs at least one picture key in generate.artKeys.`,
+                );
+              } else {
+                gen.artKeys.forEach((artKey, kIdx) => {
+                  if (!nonEmptyString(artKey)) {
+                    addError(
+                      'MISSING_PICTURE',
+                      `${lPath}.generate.artKeys[${kIdx}]`,
+                      `Level '${levelLabel}' has a blank picture key in generate.artKeys.`,
+                    );
+                    return;
+                  }
+                  const visual = resolveVisual({ artKey: artKey.trim() }, catalogItems);
+                  if (visual.kind === 'error') {
+                    addError(
+                      'MISSING_PICTURE',
+                      `${lPath}.generate.artKeys[${kIdx}]`,
+                      `Generator uses picture '${artKey}' which isn't in the picture list.`,
+                    );
+                  }
+                });
 
-              if (validBounds) {
-                const formulaCount = countGeneratedQuestions(gen);
-                const expanded = expandGeneratedItems(level, catalogItems);
-                const uniqueExpandedCount = new Set(
-                  expanded.map((it) => computeItemSignature('count', it)),
-                ).size;
-                const effectiveCount = Math.min(formulaCount, uniqueExpandedCount);
-                if (effectiveCount < minItems) {
-                  addError(
-                    'TOO_FEW_ITEMS',
-                    `${lPath}.generate`,
-                    `Level '${levelLabel}' only has ${effectiveCount} different questions—add more numbers or pictures to reach at least ${minItems}.`,
-                  );
+                if (validBounds) {
+                  const formulaCount = countGeneratedQuestions(gen);
+                  let effectiveCount = formulaCount;
+                  if (level.type === 'count') {
+                    const expanded = expandGeneratedItems(level, catalogItems);
+                    const uniqueExpandedCount = new Set(
+                      expanded.map((it) => computeItemSignature('count', it)),
+                    ).size;
+                    effectiveCount = Math.min(formulaCount, uniqueExpandedCount);
+                  }
+                  if (effectiveCount < minItems) {
+                    addError(
+                      'TOO_FEW_ITEMS',
+                      `${lPath}.generate`,
+                      `Level '${levelLabel}' only has ${effectiveCount} different questions—add more numbers or pictures to reach at least ${minItems}.`,
+                    );
+                  }
                 }
+              }
+            } else if (level.type === 'missing' && validBounds) {
+              const poolCount = gen.to - gen.from + 1;
+              if (poolCount < minItems) {
+                addError(
+                  'TOO_FEW_ITEMS',
+                  `${lPath}.generate`,
+                  `Level '${levelLabel}' only has ${poolCount} different questions—expand the range to reach at least ${minItems}.`,
+                );
               }
             }
           }
@@ -1171,6 +1172,15 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
               contextLabel: itemLabel,
             });
           } else if (level.type === 'missing') {
+            const validAnswer = Number.isInteger(data.answer);
+            if (!validAnswer) {
+              addError(
+                'BAD_MATH',
+                `${iPath}.data.answer`,
+                `Missing-number question '${itemLabel}' needs a whole-number answer.`,
+              );
+            }
+
             if (!Array.isArray(data.choices) || data.choices.length < 2 || data.choices.length > 3) {
               addError(
                 'WRONG_CHOICE_COUNT',
@@ -1180,18 +1190,23 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
             } else {
               const seenNums = new Set();
               data.choices.forEach((val, cIdx) => {
-                const key = String(val);
-                if (seenNums.has(key)) {
+                if (!Number.isInteger(val)) {
+                  addError(
+                    'BAD_MATH',
+                    `${iPath}.data.choices[${cIdx}]`,
+                    'Missing-number choices must be whole numbers.',
+                  );
+                } else if (seenNums.has(val)) {
                   addError(
                     'DUPLICATE_CHOICES',
                     `${iPath}.data.choices[${cIdx}]`,
                     `Question '${itemLabel}' has the answer '${val}' twice.`,
                   );
                 } else {
-                  seenNums.add(key);
+                  seenNums.add(val);
                 }
               });
-              if (Number.isInteger(data.answer) && !data.choices.includes(data.answer)) {
+              if (validAnswer && !data.choices.includes(data.answer)) {
                 addError(
                   'BAD_MATH',
                   `${iPath}.data.choices`,
@@ -1199,12 +1214,98 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
                 );
               }
             }
-            if (Array.isArray(data.sequence) && data.sequence.filter((v) => v === null).length !== 1) {
+
+            if (!Array.isArray(data.sequence) || data.sequence.length < 2) {
               addError(
                 'BAD_MATH',
                 `${iPath}.data.sequence`,
-                `Missing-number question '${itemLabel}' must have exactly 1 gap.`,
+                `Missing-number question '${itemLabel}' needs a sequence array with at least 2 slots.`,
               );
+            } else {
+              const nullIndices = [];
+              const knownIndices = [];
+              let hasInvalidSlot = false;
+
+              data.sequence.forEach((val, sIdx) => {
+                if (val === null) {
+                  nullIndices.push(sIdx);
+                } else if (Number.isInteger(val)) {
+                  knownIndices.push(sIdx);
+                } else {
+                  hasInvalidSlot = true;
+                }
+              });
+
+              if (hasInvalidSlot) {
+                addError(
+                  'BAD_MATH',
+                  `${iPath}.data.sequence`,
+                  `Missing-number question '${itemLabel}' sequence slots must be whole numbers or null.`,
+                );
+              }
+              if (nullIndices.length !== 1) {
+                addError(
+                  'BAD_MATH',
+                  `${iPath}.data.sequence`,
+                  `Missing-number question '${itemLabel}' must have exactly 1 gap.`,
+                );
+              }
+
+              if (!hasInvalidSlot && nullIndices.length === 1) {
+                const gapIdx = nullIndices[0];
+                const anchorIdx = knownIndices[0];
+                let step = null;
+                let stepValid = true;
+
+                if (data.skipBy !== undefined && data.skipBy !== null) {
+                  if (!Number.isInteger(data.skipBy) || data.skipBy === 0) {
+                    addError(
+                      'BAD_MATH',
+                      `${iPath}.data.skipBy`,
+                      `Missing-number question '${itemLabel}' skipBy must be a non-zero whole number.`,
+                    );
+                    stepValid = false;
+                  } else {
+                    step = data.skipBy;
+                  }
+                } else if (knownIndices.length >= 2) {
+                  const first = knownIndices[0];
+                  const second = knownIndices[1];
+                  const rawStep = (data.sequence[second] - data.sequence[first]) / (second - first);
+                  if (!Number.isInteger(rawStep)) {
+                    addError(
+                      'BAD_MATH',
+                      `${iPath}.data.sequence`,
+                      `Missing-number question '${itemLabel}' does not have a steady whole-number step.`,
+                    );
+                    stepValid = false;
+                  } else {
+                    step = rawStep;
+                  }
+                }
+
+                if (stepValid && step !== null) {
+                  const consistent = knownIndices.every(
+                    (k) => data.sequence[k] === data.sequence[anchorIdx] + (k - anchorIdx) * step,
+                  );
+                  if (!consistent) {
+                    addError(
+                      'BAD_MATH',
+                      `${iPath}.data.sequence`,
+                      `Missing-number question '${itemLabel}' sequence does not follow a steady step of ${step}.`,
+                    );
+                  } else if (validAnswer) {
+                    const expected = data.sequence[anchorIdx] + (gapIdx - anchorIdx) * step;
+                    if (data.answer !== expected) {
+                      addError(
+                        'BAD_MATH',
+                        `${iPath}.data.answer`,
+                        `Missing-number question '${itemLabel}' answer ${data.answer} does not match expected ${expected}.`,
+                      );
+                    }
+                  }
+                }
+              }
             }
           } else if (level.type === 'sort') {
             const bins = Array.isArray(data.bins) ? data.bins : null;
@@ -1214,14 +1315,14 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
                 `${iPath}.data.bins`,
                 'Sort questions need 2 or 3 bins.',
               );
-            } else {
+            }
+            if (bins) {
               bins.forEach((bin, bIdx) => {
-                if (isPlainObject(bin) && bin.shape !== undefined && bin.shape !== null && !capabilities.shapesEnabled) {
-                  addError(
-                    'UNSUPPORTED_IN_BUILD',
-                    `${iPath}.data.bins[${bIdx}].shape`,
-                    "Shapes aren't available yet in this test. Use a catalog picture or backup emoji instead.",
-                  );
+                if (isPlainObject(bin)) {
+                  checkVisualEntry(bin, `${iPath}.data.bins[${bIdx}]`, {
+                    requirePicture: false,
+                    contextLabel: itemLabel,
+                  });
                 }
               });
             }
@@ -1235,12 +1336,12 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
                 `${iPath}.data.card`,
                 `Sort question '${itemLabel}' needs a single card matching one of its bins.`,
               );
-            } else if (data.card.shape !== undefined && data.card.shape !== null && !capabilities.shapesEnabled) {
-              addError(
-                'UNSUPPORTED_IN_BUILD',
-                `${iPath}.data.card.shape`,
-                "Shapes aren't available yet in this test. Use a catalog picture or backup emoji instead.",
-              );
+            }
+            if (isPlainObject(data.card)) {
+              checkVisualEntry(data.card, `${iPath}.data.card`, {
+                requirePicture: false,
+                contextLabel: itemLabel,
+              });
             }
           } else if (level.type === 'order') {
             if (!Array.isArray(data.cards) || data.cards.length < 3 || data.cards.length > 5) {
@@ -1249,14 +1350,14 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
                 `${iPath}.data.cards`,
                 'Order questions need 3 to 5 cards.',
               );
-            } else {
+            }
+            if (Array.isArray(data.cards)) {
               data.cards.forEach((card, cIdx) => {
-                if (isPlainObject(card) && card.shape !== undefined && card.shape !== null && !capabilities.shapesEnabled) {
-                  addError(
-                    'UNSUPPORTED_IN_BUILD',
-                    `${iPath}.data.cards[${cIdx}].shape`,
-                    "Shapes aren't available yet in this test. Use a catalog picture or backup emoji instead.",
-                  );
+                if (isPlainObject(card)) {
+                  checkVisualEntry(card, `${iPath}.data.cards[${cIdx}]`, {
+                    requirePicture: false,
+                    contextLabel: itemLabel,
+                  });
                 }
               });
             }
