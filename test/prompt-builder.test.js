@@ -340,3 +340,41 @@ test('buildReplacementPrompt defaults minCount to 15 and guarantees at least 1 s
   assert.match(prompt, /\b1\b.*more|at least 1\b/i);
   assert.match(prompt, /\b3\b.*(?:question|item)/i);
 });
+
+test('buildConsultantPrompt includes Gate 1 data.promptDisplay, compact choice formatting, and reading CVC snippet', () => {
+  const docs = loadDocs();
+  const catalog = loadCatalog();
+  const expectedCvcSnippet =
+    '*(For a CVC word-decoding `pick` item, put `promptDisplay` inside `data`: `{ "promptDisplay": "cat", "pictureOnly": true, "choices": [{ "id": "c1", "label": "Cat", "artKey": "cat", "isCorrect": true }, { "id": "c2", "label": "Bat", "artKey": "bat", "isCorrect": false }, { "id": "c3", "label": "Hat", "artKey": "hat", "isCorrect": false }] }`.)*';
+
+  const readingPrompt = buildConsultantPrompt({ subject: 'reading', capabilities: CAPABILITIES, docs, catalog });
+  const mathPrompt = buildConsultantPrompt({ subject: 'math', capabilities: CAPABILITIES, docs, catalog });
+
+  for (const [subject, prompt] of [['reading', readingPrompt], ['math', mathPrompt]]) {
+    const schemaSection = extractSchemaSection(prompt);
+
+    assert.match(
+      schemaSection,
+      /format each choice object on one compact line.*`\{"id":"c1","label":"Cat","artKey":"cat","isCorrect":true\}`/i,
+      `${subject}: missing compact single-line choice formatting guidance`,
+    );
+    assert.match(
+      schemaSection,
+      /put `promptDisplay` \*\*inside `data`\*\* \(`data\.promptDisplay`, never at the top level of the item\)/i,
+      `${subject}: missing data.promptDisplay placement instruction`,
+    );
+    assert.match(
+      schemaSection,
+      /Whenever `speak` or `data\.promptDisplay` shows a sum/,
+      `${subject}: arithmetic bullet should specify data.promptDisplay`,
+    );
+    assert.match(
+      schemaSection,
+      /data\.pictureOnly: true/,
+      `${subject}: pick bullet should specify data.pictureOnly: true`,
+    );
+  }
+
+  assert.ok(readingPrompt.includes(expectedCvcSnippet), 'reading prompt must include exact CVC word-decoding snippet');
+  assert.ok(!mathPrompt.includes(expectedCvcSnippet), 'math prompt must not include CVC word-decoding snippet');
+});

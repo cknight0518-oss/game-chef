@@ -1150,3 +1150,163 @@ test('give and missing generate blocks validate bounds, artKeys, and minItemsPer
   const rMissingOk = checkGame(makeGenGame('missing', { from: 1, to: 16 }), { capabilities: expanded, catalog: CATALOG });
   assert.equal(rMissingOk.ok, true);
 });
+
+test('checkGame hoists top-level item.promptDisplay on items and lesson steps without mutating input', () => {
+  const game = makeValidPickGame();
+  const level = game.phases[0].levels[0];
+  level.items[0].promptDisplay = 'cat';
+  level.lesson.watch.item = {
+    id: 'lesson-watch',
+    speak: 'Read the word!',
+    promptDisplay: 'sun',
+    data: { pictureOnly: true, choices: [{ id: 'w1', artKey: 'sun', label: 'Sun', isCorrect: true }] },
+  };
+  level.lesson.together.item = {
+    id: 'lesson-together',
+    speak: 'Read together!',
+    promptDisplay: 'map',
+    data: { pictureOnly: true, choices: [{ id: 't1', artKey: 'map', label: 'Map', isCorrect: true }] },
+  };
+  level.lesson.yourTurn.item = {
+    id: 'lesson-turn',
+    speak: 'Your turn!',
+    promptDisplay: 'fox',
+    data: { pictureOnly: true, choices: [{ id: 'y1', artKey: 'fox', label: 'Fox', isCorrect: true }] },
+  };
+
+  const result = checkGame(game, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.errors, []);
+
+  const cleanedLevel = result.game.phases[0].levels[0];
+  assert.equal(cleanedLevel.items[0].data.promptDisplay, 'cat');
+  assert.equal('promptDisplay' in cleanedLevel.items[0], false);
+  assert.equal(cleanedLevel.lesson.watch.item.data.promptDisplay, 'sun');
+  assert.equal('promptDisplay' in cleanedLevel.lesson.watch.item, false);
+  assert.equal(cleanedLevel.lesson.together.item.data.promptDisplay, 'map');
+  assert.equal('promptDisplay' in cleanedLevel.lesson.together.item, false);
+  assert.equal(cleanedLevel.lesson.yourTurn.item.data.promptDisplay, 'fox');
+  assert.equal('promptDisplay' in cleanedLevel.lesson.yourTurn.item, false);
+
+  // Original caller object untouched
+  assert.equal(level.items[0].promptDisplay, 'cat');
+  assert.equal('promptDisplay' in level.items[0].data, false);
+  assert.equal(level.lesson.watch.item.promptDisplay, 'sun');
+  assert.equal('promptDisplay' in level.lesson.watch.item.data, false);
+});
+
+test('checkGame preserves non-empty data.promptDisplay and replaces blank values when hoisting stray top-level key', () => {
+  const game = makeValidPickGame();
+  const items = game.phases[0].levels[0].items;
+  items[0].promptDisplay = 'bat';
+  items[0].data.promptDisplay = 'cat';
+
+  items[1].promptDisplay = 'dog';
+  items[1].data.promptDisplay = '   ';
+
+  items[2].promptDisplay = 'pig';
+  items[2].data.promptDisplay = null;
+
+  const result = checkGame(game, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(result.ok, true);
+  const cleanedItems = result.game.phases[0].levels[0].items;
+  assert.equal(cleanedItems[0].data.promptDisplay, 'cat');
+  assert.equal('promptDisplay' in cleanedItems[0], false);
+  assert.equal(cleanedItems[1].data.promptDisplay, 'dog');
+  assert.equal('promptDisplay' in cleanedItems[1], false);
+  assert.equal(cleanedItems[2].data.promptDisplay, 'pig');
+  assert.equal('promptDisplay' in cleanedItems[2], false);
+});
+
+test('hoisted arithmetic promptDisplay still requires mathCheck and stray unsafe top-level promptDisplay still emits UNSAFE_CONTENT', () => {
+  const game = makeValidPickGame();
+  const items = game.phases[0].levels[0].items;
+  items[0].speak = 'Pick the right number!';
+  items[0].promptDisplay = '2 + 1';
+  items[0].data = {
+    choices: [
+      { id: 'hm1', label: '3', isCorrect: true },
+      { id: 'hm2', label: '4', isCorrect: false },
+    ],
+  };
+
+  items[1].promptDisplay = '<script>alert(1)</script>';
+  items[1].data.promptDisplay = 'safe';
+
+  const result = checkGame(game, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(result.ok, false);
+  assert.ok(
+    result.errors.some(
+      (e) => e.code === 'BAD_MATH' && e.path === '$.phases[0].levels[0].items[0].data.mathCheck',
+    ),
+  );
+  assert.ok(
+    result.errors.some(
+      (e) => e.code === 'UNSAFE_CONTENT' && e.path === '$.phases[0].levels[0].items[1].promptDisplay',
+    ),
+  );
+});
+
+test('pick item signatures include data.promptDisplay so distinct sums stay unique while reordered matching items collide', () => {
+  // 15 items: items 0..12 are base pick items; items 13 and 14 share generic speak, answer, and choices but differ in promptDisplay
+  const distinctGame = makeValidPickGame();
+  const distinctItems = distinctGame.phases[0].levels[0].items;
+  distinctItems[13] = {
+    id: 'sum-a',
+    speak: 'Solve this sum!',
+    hint: 'Count on from the first number.',
+    why: '2 plus 2 makes 4!',
+    data: {
+      promptDisplay: '2 + 2',
+      mathCheck: { op: '+', a: 2, b: 2, answer: 4 },
+      choices: [
+        { id: 'sa1', label: '3', isCorrect: false },
+        { id: 'sa2', label: '4', isCorrect: true },
+        { id: 'sa3', label: '5', isCorrect: false },
+      ],
+    },
+  };
+  distinctItems[14] = {
+    id: 'sum-b',
+    speak: 'Solve this sum!',
+    hint: 'Count on from the first number.',
+    why: '3 plus 1 makes 4!',
+    data: {
+      promptDisplay: '3 + 1',
+      mathCheck: { op: '+', a: 3, b: 1, answer: 4 },
+      choices: [
+        { id: 'sb1', label: '3', isCorrect: false },
+        { id: 'sb2', label: '4', isCorrect: true },
+        { id: 'sb3', label: '5', isCorrect: false },
+      ],
+    },
+  };
+
+  const distinctResult = checkGame(distinctGame, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(distinctResult.ok, true);
+  assert.deepEqual(distinctResult.errors, []);
+
+  // Matching promptDisplay (ignoring case/whitespace) with reordered choices collapses to 14 unique -> TOO_FEW_ITEMS
+  const dupGame = structuredClone(distinctGame);
+  dupGame.phases[0].levels[0].items[14] = {
+    id: 'sum-a-dup',
+    speak: '  SOLVE THIS SUM!  ',
+    hint: 'Count on from the first number.',
+    why: '2 plus 2 makes 4!',
+    data: {
+      promptDisplay: '  2 + 2 ',
+      mathCheck: { op: '+', a: 2, b: 2, answer: 4 },
+      choices: [
+        { id: 'sd3', label: '5', isCorrect: false },
+        { id: 'sd2', label: '4', isCorrect: true },
+        { id: 'sd1', label: '3', isCorrect: false },
+      ],
+    },
+  };
+
+  const dupResult = checkGame(dupGame, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(dupResult.ok, false);
+  const tooFew = dupResult.errors.find((e) => e.code === 'TOO_FEW_ITEMS');
+  assert.ok(tooFew, 'expected TOO_FEW_ITEMS when matching promptDisplay collides');
+  assert.match(tooFew.message, /\b14\b/);
+});

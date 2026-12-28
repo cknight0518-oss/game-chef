@@ -291,6 +291,35 @@ function stripWalkthroughFields(node) {
   return node;
 }
 
+function hoistPromptDisplayFields(node) {
+  if (Array.isArray(node)) {
+    for (const element of node) {
+      hoistPromptDisplayFields(element);
+    }
+    return node;
+  }
+  if (isPlainObject(node)) {
+    if (
+      Object.prototype.hasOwnProperty.call(node, 'promptDisplay') &&
+      nonEmptyString(node.promptDisplay) &&
+      isPlainObject(node.data)
+    ) {
+      if (
+        node.data.promptDisplay === undefined ||
+        node.data.promptDisplay === null ||
+        (typeof node.data.promptDisplay === 'string' && !node.data.promptDisplay.trim())
+      ) {
+        node.data.promptDisplay = node.promptDisplay;
+      }
+      delete node.promptDisplay;
+    }
+    for (const value of Object.values(node)) {
+      hoistPromptDisplayFields(value);
+    }
+  }
+  return node;
+}
+
 function scanUnsafeStrings(value, path, addError) {
   if (typeof value === 'string') {
     if (HTML_TAG_RE.test(value) || UNSAFE_SCHEME_RE.test(value) || EVENT_HANDLER_RE.test(value)) {
@@ -379,10 +408,14 @@ function parseChoiceNumber(choice) {
 function computeItemSignature(levelType, item) {
   const data = isPlainObject(item.data) ? item.data : {};
   const normSpeak = normalizeText(item.speak);
+  let promptPart = normSpeak;
   let normRight = '';
   let sortedChoices = [];
 
   if (levelType === 'pick') {
+    if (nonEmptyString(data.promptDisplay)) {
+      promptPart = `${normSpeak}::${normalizeText(data.promptDisplay)}`;
+    }
     const choices = Array.isArray(data.choices) ? data.choices : [];
     normRight = choices
       .filter((c) => isPlainObject(c) && c.isCorrect === true)
@@ -416,7 +449,7 @@ function computeItemSignature(levelType, item) {
       : [];
   }
 
-  return `${normSpeak}||${normRight}||${sortedChoices.join('|')}`;
+  return `${promptPart}||${normRight}||${sortedChoices.join('|')}`;
 }
 
 function getSpoilerTokens(levelType, data) {
@@ -523,6 +556,9 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
 
   // 1. Recursive plain-text safety scan across the entire game.
   scanUnsafeStrings(game, '$', addError);
+
+  // 1b. Hoist any stray top-level promptDisplay into item.data.promptDisplay before validation.
+  hoistPromptDisplayFields(game);
 
   // 2. Top-level required fields, full v1 enum checks, then capability checks.
   if (game.schemaVersion !== 1) {

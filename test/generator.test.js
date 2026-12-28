@@ -235,6 +235,7 @@ test('expandGeneratedItems pluralizes speak and singularizes why for n = 1', () 
     ['watch', 'How many watches do you see?', 'There is 1 watch!', 'There are 2 watches!'],
     ['brush', 'How many brushes do you see?', 'There is 1 brush!', 'There are 2 brushes!'],
     ['buzz', 'How many buzzes do you see?', 'There is 1 buzz!', 'There are 2 buzzes!'],
+    ['volcano', 'How many volcanoes do you see?', 'There is 1 volcano!', 'There are 2 volcanoes!'],
   ];
 
   for (const [artKey, expectedSpeak, expectedWhyOne, expectedWhyTwo] of cases) {
@@ -248,6 +249,15 @@ test('expandGeneratedItems pluralizes speak and singularizes why for n = 1', () 
     assert.equal(items[1].speak, expectedSpeak, `${artKey} n=2 speak`);
     assert.equal(items[1].why, expectedWhyTwo, `${artKey} n=2 why`);
   }
+
+  const volcanoItems = expandGeneratedItems(
+    { id: 'pl-volcano-4', type: 'count', generate: { from: 1, to: 4, artKeys: ['volcano'] } },
+    catalog
+  );
+  assert.equal(volcanoItems[0].speak, 'How many volcanoes do you see?');
+  assert.equal(volcanoItems[0].why, 'There is 1 volcano!');
+  assert.equal(volcanoItems[3].speak, 'How many volcanoes do you see?');
+  assert.equal(volcanoItems[3].why, 'There are 4 volcanoes!');
 });
 
 test('expandGeneratedItems normalizes wrapped and flat catalog shapes and ignores prototype keys', () => {

@@ -396,6 +396,7 @@ function buildSchemaSection({ subject, capabilities, catalogItems }) {
     '- Ask 2–3 warm questions per turn in Step 1, share a short plain-English plan in Step 2, and **do NOT output any JSON until the parent says OK**.',
     '- Put `{name}` inside JSON strings only (e.g., `"Hi {name}!"`). **Do NOT show `{name}`** code syntax to the parent in conversation, and never ask for or repeat a child\'s real name or school.',
     '- In Step 3, reply with **one single fenced ```` ```json ```` block** — plain words only: no HTML tags, no links/URLs, no event handlers, no trailing commas, no comments, and no escaped underscores.',
+    '- Keep JSON compact so 18-item `pick` sets do not hit output/copy truncation: format each choice object on one compact line (e.g., `{"id":"c1","label":"Cat","artKey":"cat","isCorrect":true}`).',
     '',
     '### Level Size, Choice Balance & Validation Rules',
     `- Target **~${targetItems}** different questions per level (**minimum ${minItems} unique**; two items count as duplicates if they share the same normalized prompt, right answer, and choice set).`,
@@ -403,9 +404,9 @@ function buildSchemaSection({ subject, capabilities, catalogItems }) {
     supportsCountGenerate
       ? `- For \`count\` levels, prefer the compact \`generate\` object \`{ "from": 1, "to": 5, "artKeys": [...] }\` with integers \`1..20\`, valid catalog keys, and \`(to - from + 1) * artKeys.length >= ${minItems}\` (e.g., 1–5 needs at least 3 distinct \`artKeys\`; 3–10 needs at least 2). Omit \`items\` when using \`generate\`. For explicit \`count\` \`items\`, set \`data: { artKey?, emoji?, targetCount, layout: "scattered" | "line" | "grid", choices: [2–3 unique integers 1..20 including targetCount] }\`.`
       : '- Supply explicit `items` matching each level type payload.',
-    '- For `pick` levels, provide **2–3 choices max** (`isCorrect: true` on **exactly 1** choice, unique choice `id`s and values). Set `pictureOnly: true` on decoding/picture-match reading items so printed labels never spoil pictures.',
+    '- For `pick` levels, provide **2–3 choices max** (`isCorrect: true` on **exactly 1** choice, unique choice `id`s and values). When displaying a printed word (`"cat"`) or math expression (`"2 + 1"`) on screen, put `promptDisplay` **inside `data`** (`data.promptDisplay`, never at the top level of the item), and set `data.pictureOnly: true` on decoding/picture-match reading items so printed labels never spoil pictures.',
     '- **Balanced numeric choices:** When choices are numbers, vary the right answer across **lowest, middle, and highest** positions roughly equally — never always the middle number.',
-    '- **Arithmetic `pick` items:** Whenever `speak` or `promptDisplay` shows a sum like `2 + 1` or `5 - 2`, include `data.mathCheck: { "op": "+" | "-", "a": number, "b": number, "answer": number }` matching both the expression and the winning choice.',
+    '- **Arithmetic `pick` items:** Whenever `speak` or `data.promptDisplay` shows a sum like `2 + 1` or `5 - 2`, include `data.mathCheck: { "op": "+" | "-", "a": number, "b": number, "answer": number }` matching both the expression and the winning choice.',
     '- **Spoken letter sounds:** Always write spoken letter sounds as `[sound:s]` tags (for example, `"Listen: [sound:s]. Sun starts with [sound:s]."`). Never write a letter between slashes or stretched fake spellings, even if a cheat sheet shows slash notation.',
     '- **No walkthroughs:** **Do NOT include a `walkthrough` field** anywhere — the app writes all 2nd-miss walkthroughs itself.',
     '- **Spoilers & `answerSpoken`:** Keep `hint` free of the answer. When a question intentionally says the right answer aloud (such as `"Tap the word said"`), set `answerSpoken: true` on that item.',
@@ -435,6 +436,12 @@ function buildSchemaSection({ subject, capabilities, catalogItems }) {
     rules.push(
       '',
       '*(For an arithmetic `pick` item instead of `count`, set `data` like `{ "promptDisplay": "2 + 1", "mathCheck": { "op": "+", "a": 2, "b": 1, "answer": 3 }, "choices": [{ "id": "c1", "label": "3", "isCorrect": true }, { "id": "c2", "label": "4", "isCorrect": false }, { "id": "c3", "label": "5", "isCorrect": false }] }`.)*',
+    );
+  }
+  if (subject === 'reading' || subject === 'both') {
+    rules.push(
+      '',
+      '*(For a CVC word-decoding `pick` item, put `promptDisplay` inside `data`: `{ "promptDisplay": "cat", "pictureOnly": true, "choices": [{ "id": "c1", "label": "Cat", "artKey": "cat", "isCorrect": true }, { "id": "c2", "label": "Bat", "artKey": "bat", "isCorrect": false }, { "id": "c3", "label": "Hat", "artKey": "hat", "isCorrect": false }] }`.)*',
     );
   }
 

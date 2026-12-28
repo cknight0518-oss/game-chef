@@ -6,6 +6,7 @@ const IRREGULAR_LABELS = Object.freeze({
   trex: Object.freeze({ singular: 'T-Rex', plural: 'T-Rexes' }),
   't-rex': Object.freeze({ singular: 'T-Rex', plural: 'T-Rexes' }),
   triceratops: Object.freeze({ singular: 'triceratops', plural: 'triceratops' }),
+  volcano: Object.freeze({ singular: 'volcano', plural: 'volcanoes' }),
 });
 
 function normalizeCatalogItems(catalog) {
