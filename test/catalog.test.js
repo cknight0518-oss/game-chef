@@ -96,32 +96,54 @@ function parseViewBox(svgText, label) {
   return { minX: parts[0], minY: parts[1], width: parts[2], height: parts[3] };
 }
 
-function assertCleanLocalSvg(relPath, { expectTransparent = false } = {}) {
-  const absPath = path.join(ROOT_DIR, relPath);
-  assert.equal(fs.existsSync(absPath), true, `${relPath}: file must exist`);
-
-  const raw = fs.readFileSync(absPath, 'utf8');
+function validateCleanLocalSvg(raw, label, { expectTransparent = false } = {}) {
   const trimmed = raw.trim();
 
-  assert.equal(trimmed.startsWith('<svg'), true, `${relPath}: must start with <svg`);
-  assert.equal(trimmed.endsWith('</svg>'), true, `${relPath}: must end with </svg>`);
-  assert.equal(trimmed.includes(SVG_NS), true, `${relPath}: must declare ${SVG_NS}`);
+  assert.match(trimmed, /^<svg(?:\s|>)/, `${label}: must start with <svg opening tag`);
+  assert.equal(trimmed.endsWith('</svg>'), true, `${label}: must end with </svg>`);
 
-  const vb = parseViewBox(trimmed, relPath);
-  assert.ok(vb.width > 0 && vb.height > 0, `${relPath}: viewBox dimensions must be positive`);
+  const openTagMatch = trimmed.match(/^<svg(?:\s[^>]*)?>/);
+  assert.ok(openTagMatch, `${label}: malformed <svg> opening tag`);
+  const openTag = openTagMatch[0];
+  const openNsCount = openTag.split(SVG_NS).length - 1;
+  assert.equal(openNsCount, 1, `${label}: opening <svg> tag must declare ${SVG_NS} exactly once`);
 
-  // Ruling 1: allow only exact xmlns="http://www.w3.org/2000/svg"
-  const withoutNs = trimmed.split(SVG_NS).join('');
-  assert.equal(/http:\/\//i.test(withoutNs), false, `${relPath}: must not contain http:// URL`);
-  assert.equal(/https:\/\//i.test(withoutNs), false, `${relPath}: must not contain https:// URL`);
-  assert.equal(/<script\b/i.test(trimmed), false, `${relPath}: must not contain <script`);
-  assert.equal(/<image\b/i.test(trimmed), false, `${relPath}: must not contain <image`);
-  assert.equal(/[\s"'/]on[a-z]+\s*=/i.test(trimmed), false, `${relPath}: must not contain on*= handler`);
-  assert.equal(/javascript:/i.test(trimmed), false, `${relPath}: must not contain javascript:`);
-  assert.equal(/\bdata:/i.test(trimmed), false, `${relPath}: must not contain data: URL`);
+  const vb = parseViewBox(trimmed, label);
+  assert.ok(vb.width > 0 && vb.height > 0, `${label}: viewBox dimensions must be positive`);
+
+  // Ruling 1: strip only the single opening-tag xmlns="http://www.w3.org/2000/svg"
+  // before scanning the entire SVG for any http:// or https:// URL.
+  const withoutNs = openTag.replace(SVG_NS, '') + trimmed.slice(openTag.length);
+  assert.equal(/http:\/\//i.test(withoutNs), false, `${label}: must not contain http:// URL`);
+  assert.equal(/https:\/\//i.test(withoutNs), false, `${label}: must not contain https:// URL`);
+  assert.equal(
+    /\b(?:xlink:)?href\s*=/i.test(trimmed),
+    false,
+    `${label}: must not contain href or xlink:href attribute`
+  );
+  for (const match of trimmed.matchAll(/url\s*\([^)]*\)/gi)) {
+    assert.match(
+      match[0],
+      /^url\(\s*#[\w-]+\s*\)$/i,
+      `${label}: url() must be a local fragment reference, got ${match[0]}`
+    );
+  }
+  assert.equal(/<script\b/i.test(trimmed), false, `${label}: must not contain <script`);
+  assert.equal(/<image\b/i.test(trimmed), false, `${label}: must not contain <image`);
+  assert.equal(
+    /<foreignObject\b/i.test(trimmed),
+    false,
+    `${label}: must not contain <foreignObject`
+  );
+  assert.equal(/<use\b/i.test(trimmed), false, `${label}: must not contain <use`);
+  assert.equal(/<feImage\b/i.test(trimmed), false, `${label}: must not contain <feImage`);
+  assert.equal(/<style\b/i.test(trimmed), false, `${label}: must not contain <style`);
+  assert.equal(/[\s"'/]on[a-z]+\s*=/i.test(trimmed), false, `${label}: must not contain on*= handler`);
+  assert.equal(/javascript:/i.test(trimmed), false, `${label}: must not contain javascript:`);
+  assert.equal(/\bdata:/i.test(trimmed), false, `${label}: must not contain data: URL`);
 
   const ids = [...trimmed.matchAll(/\bid\s*=\s*"([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(new Set(ids).size, ids.length, `${relPath}: duplicate SVG id attribute`);
+  assert.equal(new Set(ids).size, ids.length, `${label}: duplicate SVG id attribute`);
 
   if (expectTransparent) {
     // Reject obvious full-canvas opaque background rects at the root
@@ -139,12 +161,19 @@ function assertCleanLocalSvg(relPath, { expectTransparent = false } = {}) {
       assert.equal(
         Boolean(fillsAll && isWhiteOrOpaqueBg),
         false,
-        `${relPath}: transparent asset must not include a full-canvas background rect`
+        `${label}: transparent asset must not include a full-canvas background rect`
       );
     }
   }
 
   return vb;
+}
+
+function assertCleanLocalSvg(relPath, options) {
+  const absPath = path.join(ROOT_DIR, relPath);
+  assert.equal(fs.existsSync(absPath), true, `${relPath}: file must exist`);
+  const raw = fs.readFileSync(absPath, 'utf8');
+  return validateCleanLocalSvg(raw, relPath, options);
 }
 
 test('assets/catalog.json has valid v1 envelope and curated starter entries', () => {
@@ -240,3 +269,82 @@ test('assets/worlds/jungle/theme.json defines accessible tokens and clean local 
   const bossVb = assertCleanLocalSvg(theme.slots.bossDefault, { expectTransparent: true });
   assert.equal(bossVb.width, bossVb.height, 'boss-dino.svg should be square');
 });
+
+test('validateCleanLocalSvg enforces Ruling 1 negative safety cases', () => {
+  const rejectedCases = [
+    [
+      'malformed <svgx tag',
+      '<svgx xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svgx>',
+      /must start with <svg opening tag/,
+    ],
+    [
+      'duplicate xmlns in opening tag',
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"></svg>',
+      /declare .* exactly once/,
+    ],
+    [
+      'duplicate xmlns on child element',
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><g xmlns="http://www.w3.org/2000/svg"/></svg>',
+      /must not contain http:\/\//,
+    ],
+    [
+      'href attribute',
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><a href="other.svg"><circle cx="5" cy="5" r="2"/></a></svg>',
+      /href/,
+    ],
+    [
+      'xlink:href attribute',
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><image xlink:href="//evil.example/a.svg"/></svg>',
+      /href/,
+    ],
+    [
+      'external file url() reference',
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="4" height="4" fill="url(other.svg#g)"/></svg>',
+      /local fragment reference/,
+    ],
+    [
+      'protocol-relative url() reference',
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="4" height="4" fill="url(//evil.example/g.svg#g)"/></svg>',
+      /local fragment reference/,
+    ],
+    [
+      '<foreignObject> tag',
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><foreignObject width="5" height="5"></foreignObject></svg>',
+      /foreignObject/,
+    ],
+    [
+      '<use> tag',
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><use/></svg>',
+      /<use/,
+    ],
+    [
+      '<feImage> tag',
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><filter id="f"><feImage/></filter></svg>',
+      /feImage/,
+    ],
+    [
+      '<style> tag',
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><style>rect{fill:red}</style></svg>',
+      /<style/,
+    ],
+  ];
+
+  for (const [name, svg, pattern] of rejectedCases) {
+    assert.throws(
+      () => validateCleanLocalSvg(svg, `negative:${name}`),
+      pattern,
+      `expected rejection for ${name}`
+    );
+  }
+
+  // Pure local fragment url(#id) remains valid
+  const validFragmentSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><linearGradient id="g-1"/></defs><circle cx="5" cy="5" r="4" fill="url(#g-1)"/></svg>';
+  assert.deepEqual(validateCleanLocalSvg(validFragmentSvg, 'positive:fragment'), {
+    minX: 0,
+    minY: 0,
+    width: 10,
+    height: 10,
+  });
+});
+
