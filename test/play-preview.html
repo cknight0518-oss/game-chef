@@ -285,14 +285,15 @@
         return state.statsByGame[state.fixtureKey];
       }
 
-      function mountView(handle) {
+      function mountView(createView) {
         state.activeView?.destroy?.();
-        state.activeView = handle;
+        state.activeView = null;
+        state.activeView = createView();
       }
 
       function showHub() {
         const game = getCurrentGame();
-        mountView(
+        mountView(() =>
           mountChildHub(appEl, {
             game,
             levelStatsById: getCurrentStatsMap(),
@@ -315,7 +316,7 @@
       }
 
       function showLesson(level) {
-        mountView(
+        mountView(() =>
           mountLesson(appEl, {
             level,
             catalog,
@@ -347,7 +348,7 @@
         const levelStats = statsMap[level.id] || createInitialLevelStats();
         const boss = getCurrentPhase().boss;
 
-        mountView(
+        mountView(() =>
           mountPlayScreen(appEl, {
             level,
             catalog,
@@ -376,7 +377,7 @@
 
       function showBoss(level, boss) {
         const statsMap = getCurrentStatsMap();
-        mountView(
+        mountView(() =>
           mountBossBattle(appEl, {
             boss,
             level,
