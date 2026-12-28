@@ -144,14 +144,15 @@ export function dealPracticeRound(
 
   const validIds = new Set(items.map((item) => item.id));
   const rawSeen = Array.isArray(levelStats?.seenItemIds) ? levelStats.seenItemIds : [];
-  const seenSet = new Set(rawSeen.filter((id) => validIds.has(id)));
+  const validSeen = rawSeen.filter((id) => validIds.has(id));
+  const seenSet = new Set(validSeen);
   const missedItems =
     levelStats?.missedItems && typeof levelStats.missedItems === 'object'
       ? levelStats.missedItems
       : {};
 
   const roundItems = [];
-  let lastDealtId = null;
+  let lastDealtId = validSeen.at(-1) ?? null;
 
   while (roundItems.length < roundLength) {
     let unused = items.filter((item) => !seenSet.has(item.id));

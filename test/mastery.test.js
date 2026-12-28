@@ -259,6 +259,38 @@ test('dealPracticeRound avoids back-to-back duplicate even with adversarial cons
   }
 });
 
+test('dealPracticeRound avoids back-to-back duplicate across exact cycle boundary between rounds', () => {
+  const items = makeItems(10);
+  const priorRound = dealPracticeRound(items, createInitialLevelStats(), {
+    roundLength: 10,
+    rng: makeLcg(11),
+  });
+  const finalItemId = priorRound.roundItems.at(-1).id;
+  assert.equal(priorRound.nextSeenItemIds.at(-1), finalItemId);
+
+  // Give the final unseen item of the prior round the highest missedItems count
+  const statsAfterExactCycle = {
+    ...createInitialLevelStats(),
+    seenItemIds: priorRound.nextSeenItemIds,
+    missedItems: { [finalItemId]: 5 },
+  };
+
+  const nextRound = dealPracticeRound(items, statsAfterExactCycle, {
+    roundLength: 10,
+    rng: makeLcg(12),
+  });
+
+  assert.notEqual(
+    nextRound.roundItems[0].id,
+    finalItemId,
+    'next round must not start with the exact item that ended the previous round'
+  );
+  assert.ok(
+    nextRound.roundItems.slice(1, 3).some((item) => item.id === finalItemId),
+    'heavily missed item should still appear right after slot 0'
+  );
+});
+
 test('dealPracticeRound biases missed items earlier after a full cycle and handles edge cases', () => {
   const items = makeItems(15);
   const allSeen = items.map((i) => i.id);
