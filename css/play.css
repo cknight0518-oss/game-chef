@@ -33,6 +33,7 @@
 .gc-choice-grid,
 .gc-count-field,
 .gc-hub-main,
+.gc-hub-cards,
 .gc-boss-main,
 .gc-lesson-stage {
   min-height: 0;
@@ -235,6 +236,16 @@
   font-size: clamp(2.5rem, 8vw, 4rem);
   line-height: 1.15;
   pointer-events: none;
+}
+
+.gc-missing-picture {
+  font-size: clamp(0.65rem, 1.5vmin, 0.85rem);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  word-break: break-word;
+  color: var(--world-ink);
+  border-style: dashed;
 }
 
 .gc-visual-img {
@@ -824,6 +835,28 @@
  * 11. Responsive Adjustments (Short Landscape Tablets & Narrow Phones)
  * ============================================================================ */
 
+@media (max-width: 639px) {
+  .gc-topbar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .gc-topbar-group {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .gc-progress-pill {
+    padding: 4px 10px;
+    font-size: 0.85rem;
+  }
+
+  .gc-step-chip {
+    padding: 4px 8px;
+    font-size: 0.8rem;
+  }
+}
+
 @media (max-width: 519px) {
   .gc-play-shell {
     gap: 8px;
@@ -879,6 +912,46 @@
 
   .gc-header-stack {
     gap: 6px;
+  }
+
+  .gc-hub-main {
+    gap: 8px;
+  }
+
+  .gc-hub-hero {
+    padding: 8px 12px;
+    gap: 10px;
+  }
+
+  .gc-buddy-frame {
+    width: 56px;
+    height: 56px;
+  }
+
+  .gc-hub-title {
+    font-size: clamp(1.05rem, 2.8vmin, 1.45rem);
+  }
+
+  .gc-hub-sub {
+    font-size: 0.85rem;
+  }
+
+  .gc-hub-cards {
+    gap: 8px;
+  }
+
+  .gc-hub-card {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .gc-hub-card-title {
+    font-size: clamp(1rem, 2.4vmin, 1.25rem);
+  }
+
+  .gc-hub-boss-thumb {
+    width: 48px;
+    height: 48px;
   }
 
   .gc-prompt-bar {

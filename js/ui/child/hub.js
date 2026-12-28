@@ -5,24 +5,7 @@ import {
   isPhaseBossUnlocked,
 } from '../../engine/mastery.js';
 import { createSafeEl, resolveNickname } from '../safe-text.js';
-
-function resolveAssetSrc(src, assetBase) {
-  const base = typeof assetBase === 'string' && assetBase ? assetBase : './';
-  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
-  const cleanSrc = String(src || '').replace(/^\.?\//, '');
-  return `${normalizedBase}${cleanSrc}`;
-}
-
-function applyThemeTokens(el, theme) {
-  if (!theme || typeof theme.tokens !== 'object') {
-    return;
-  }
-  for (const [key, value] of Object.entries(theme.tokens)) {
-    if (key.startsWith('--') && typeof value === 'string') {
-      el.style.setProperty(key, value);
-    }
-  }
-}
+import { applyThemeTokens, resolveAssetSrc } from './shared.js';
 
 /**
  * C2 — Single-Level Jungle Hub (Phase 1a, no world map).

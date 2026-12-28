@@ -7,28 +7,7 @@ import {
 import { createSafeEl, resolveNickname, setSafeText } from '../safe-text.js';
 import { mountCountStage } from './count-stage.js';
 import { mountPickStage } from './pick-stage.js';
-
-function resolveAssetSrc(src, assetBase) {
-  const base = typeof assetBase === 'string' && assetBase ? assetBase : './';
-  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
-  const cleanSrc = String(src || '').replace(/^\.?\//, '');
-  return `${normalizedBase}${cleanSrc}`;
-}
-
-function applyThemeTokens(el, theme) {
-  if (!theme || typeof theme.tokens !== 'object') {
-    return;
-  }
-  for (const [key, value] of Object.entries(theme.tokens)) {
-    if (key.startsWith('--') && typeof value === 'string') {
-      el.style.setProperty(key, value);
-    }
-  }
-}
-
-function formatDisplayLine(text, nickname) {
-  return resolveNickname(text, nickname).replace(/\[sound:([^\]]+)\]/gi, '/$1/');
-}
+import { applyThemeTokens, formatDisplayLine, resolveAssetSrc } from './shared.js';
 
 function getRightAnswerText(levelType, item) {
   const data = item && typeof item.data === 'object' ? item.data : {};
@@ -80,6 +59,8 @@ export function mountBossBattle(container, props = {}) {
   let battleState = createBossBattleState(boss);
   let stageHandle = null;
   let questionLocked = false;
+  let bossWonNotified = false;
+  let outcomeShown = false;
   let currentSpokenPrompt = '';
   let deck = [];
   let deckIndex = 0;
@@ -246,6 +227,7 @@ export function mountBossBattle(container, props = {}) {
   }
 
   function renderOutcome(outcome) {
+    outcomeShown = true;
     audio?.stop?.();
     stageHandle?.destroy?.();
     stageHandle = null;
@@ -272,7 +254,8 @@ export function mountBossBattle(container, props = {}) {
     if (!parentReads) {
       audio?.playBoss?.(battleState.bossId, isWin ? 'win' : 'kindLoss', resolvedSpoken);
     }
-    if (isWin) {
+    if (isWin && !bossWonNotified) {
+      bossWonNotified = true;
       onBossWon?.();
     }
 
@@ -365,6 +348,11 @@ export function mountBossBattle(container, props = {}) {
     battleState = result.state;
     renderHud();
 
+    if (battleState.status === 'won' && !bossWonNotified) {
+      bossWonNotified = true;
+      onBossWon?.();
+    }
+
     const rightKey = getRightChoiceKey(level?.type, item);
     if (isCorrect) {
       stageHandle?.markChoice?.(tappedKey, 'correct');
@@ -450,6 +438,9 @@ export function mountBossBattle(container, props = {}) {
   }
 
   const onNextClick = () => {
+    if (outcomeShown || (!questionLocked && battleState.status === 'active')) {
+      return;
+    }
     audio?.stop?.();
     if (battleState.status === 'won' || battleState.status === 'kind-loss') {
       renderOutcome(battleState.status);
@@ -463,6 +454,9 @@ export function mountBossBattle(container, props = {}) {
   function startFreshBattle() {
     audio?.stop?.();
     battleState = createBossBattleState(boss);
+    questionLocked = false;
+    bossWonNotified = false;
+    outcomeShown = false;
     deck = [];
     deckIndex = 0;
     renderHud();

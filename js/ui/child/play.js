@@ -12,28 +12,7 @@ import { buildWalkthrough } from '../../engine/walkthrough.js';
 import { createSafeEl, resolveNickname, setSafeText } from '../safe-text.js';
 import { mountCountStage } from './count-stage.js';
 import { mountPickStage } from './pick-stage.js';
-
-function resolveAssetSrc(src, assetBase) {
-  const base = typeof assetBase === 'string' && assetBase ? assetBase : './';
-  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
-  const cleanSrc = String(src || '').replace(/^\.?\//, '');
-  return `${normalizedBase}${cleanSrc}`;
-}
-
-function applyThemeTokens(el, theme) {
-  if (!theme || typeof theme.tokens !== 'object') {
-    return;
-  }
-  for (const [key, value] of Object.entries(theme.tokens)) {
-    if (key.startsWith('--') && typeof value === 'string') {
-      el.style.setProperty(key, value);
-    }
-  }
-}
-
-function formatDisplayLine(text, nickname) {
-  return resolveNickname(text, nickname).replace(/\[sound:([^\]]+)\]/gi, '/$1/');
-}
+import { applyThemeTokens, formatDisplayLine, resolveAssetSrc } from './shared.js';
 
 /**
  * C5 — Locked 100dvh Zero-Scroll Practice Question Screen.
@@ -257,8 +236,8 @@ export function mountPlayScreen(container, props = {}) {
     const steps = Array.isArray(plan?.steps) ? plan.steps : [];
 
     stageHandle?.clearCountHighlights?.();
-    const stepDelay = level?.type === 'count' && steps.length > 12 ? 420 : 620;
-    let offset = 250;
+    const stepDelay = level?.type === 'count' ? 800 : 850;
+    let offset = 200;
 
     steps.forEach((step, idx) => {
       schedule(() => {
@@ -343,21 +322,23 @@ export function mountPlayScreen(container, props = {}) {
       if (!parentReads) {
         audio?.playEveryday?.('encourage', introLine);
       }
-      schedule(() => runWalkthrough(item), 350);
+      schedule(() => runWalkthrough(item), 1400);
     }
   }
 
   const onConfirmYes = () => {
     const item = roundItems[questionIndex];
-    if (item) {
-      handleCorrect(item, null);
+    if (!item || item.parentConfirm !== true || questionCompleted) {
+      return;
     }
+    handleCorrect(item, null);
   };
   const onConfirmRetry = () => {
     const item = roundItems[questionIndex];
-    if (item) {
-      handleMiss(item, null);
+    if (!item || item.parentConfirm !== true || questionCompleted) {
+      return;
     }
+    handleMiss(item, null);
   };
   confirmYesBtn.addEventListener('click', onConfirmYes);
   confirmRetryBtn.addEventListener('click', onConfirmRetry);
@@ -387,6 +368,7 @@ export function mountPlayScreen(container, props = {}) {
       nickname,
     );
 
+    currentSpokenPrompt = cheerLine;
     setSafeText(questionPill, 'Round Complete!');
     setSafeText(promptText, cheerLine);
     promptBar.removeAttribute('hidden');
@@ -540,6 +522,9 @@ export function mountPlayScreen(container, props = {}) {
   }
 
   const onNextClick = () => {
+    if (!questionCompleted) {
+      return;
+    }
     clearTimers();
     audio?.stop?.();
     // Daily time-limit check runs calmly AFTER finishing the current question

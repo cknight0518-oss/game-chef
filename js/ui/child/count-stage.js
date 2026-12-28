@@ -1,13 +1,7 @@
 import { shuffleChoices } from '../../engine/mastery.js';
 import { createSafeEl } from '../safe-text.js';
 import { resolveVisual } from '../visuals.js';
-
-function resolveAssetSrc(src, assetBase) {
-  const base = typeof assetBase === 'string' && assetBase ? assetBase : './';
-  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
-  const cleanSrc = String(src || '').replace(/^\.?\//, '');
-  return `${normalizedBase}${cleanSrc}`;
-}
+import { resolveAssetSrc } from './shared.js';
 
 function getDensityForCount(targetCount) {
   if (targetCount <= 5) {
@@ -86,6 +80,13 @@ export function mountCountStage(container, props = {}) {
         attrs: { 'aria-hidden': 'true' },
       });
       itemBtn.append(sticker);
+    } else if (visual.kind === 'error') {
+      const fallback = createSafeEl(doc, 'span', {
+        className: 'gc-emoji-sticker gc-missing-picture',
+        text: visual.code || 'MISSING_PICTURE',
+        attrs: { 'aria-hidden': 'true', 'data-testid': 'missing-picture' },
+      });
+      itemBtn.append(fallback);
     }
 
     const onTap = () => {

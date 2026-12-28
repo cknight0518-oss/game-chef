@@ -1,6 +1,7 @@
 import { createSafeEl, resolveNickname, setSafeText } from '../safe-text.js';
 import { mountCountStage } from './count-stage.js';
 import { mountPickStage } from './pick-stage.js';
+import { applyThemeTokens, formatDisplayLine, resolveAssetSrc } from './shared.js';
 
 const LESSON_STEPS = [
   { key: 'watch', label: '1. Watch' },
@@ -9,28 +10,6 @@ const LESSON_STEPS = [
 ];
 
 const TOGETHER_IDLE_NUDGE_MS = 5000;
-
-function resolveAssetSrc(src, assetBase) {
-  const base = typeof assetBase === 'string' && assetBase ? assetBase : './';
-  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
-  const cleanSrc = String(src || '').replace(/^\.?\//, '');
-  return `${normalizedBase}${cleanSrc}`;
-}
-
-function applyThemeTokens(el, theme) {
-  if (!theme || typeof theme.tokens !== 'object') {
-    return;
-  }
-  for (const [key, value] of Object.entries(theme.tokens)) {
-    if (key.startsWith('--') && typeof value === 'string') {
-      el.style.setProperty(key, value);
-    }
-  }
-}
-
-function formatDisplayLine(text, nickname) {
-  return resolveNickname(text, nickname).replace(/\[sound:([^\]]+)\]/gi, '/$1/');
-}
 
 function getRightTargetKey(levelType, item) {
   const data = item && typeof item.data === 'object' ? item.data : {};
@@ -210,6 +189,7 @@ export function mountLesson(container, props = {}) {
 
   let currentSpokenLine = '';
   let currentStepSolved = false;
+  let currentStepItem = null;
   let currentRightKey = null;
 
   const onRepeat = () => {
@@ -221,6 +201,9 @@ export function mountLesson(container, props = {}) {
   cleanups.push(() => repeatBtn.removeEventListener('click', onRepeat));
 
   const onActionClick = () => {
+    if (stepIndex !== 0 && currentStepItem && !currentStepSolved) {
+      return;
+    }
     clearTimers();
     audio?.stop?.();
     if (stepIndex < LESSON_STEPS.length - 1) {
@@ -256,6 +239,7 @@ export function mountLesson(container, props = {}) {
     const stepMeta = LESSON_STEPS[stepIndex];
     const stepData = level?.lesson?.[stepMeta.key] || {};
     const stepItem = stepData.item || null;
+    currentStepItem = stepItem;
     currentSpokenLine = stepData.speak || stepItem?.speak || '';
     currentRightKey = stepItem ? getRightTargetKey(level?.type, stepItem) : null;
 

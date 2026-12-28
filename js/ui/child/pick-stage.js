@@ -1,13 +1,7 @@
 import { shuffleChoices } from '../../engine/mastery.js';
 import { createSafeEl, setSafeText } from '../safe-text.js';
 import { resolveVisual } from '../visuals.js';
-
-function resolveAssetSrc(src, assetBase) {
-  const base = typeof assetBase === 'string' && assetBase ? assetBase : './';
-  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
-  const cleanSrc = String(src || '').replace(/^\.?\//, '');
-  return `${normalizedBase}${cleanSrc}`;
-}
+import { resolveAssetSrc } from './shared.js';
 
 /**
  * Renders a `pick` question stage (2-3 shuffled choices, optional promptDisplay).
@@ -115,6 +109,18 @@ export function mountPickStage(container, props = {}) {
         text: visual.emoji,
       });
       media.append(sticker);
+      btn.append(media);
+    } else if (visual.kind === 'error' && (pictureOnly || (!hasLabel && !hasNumberValue))) {
+      const media = createSafeEl(doc, 'span', {
+        className: 'gc-choice-media',
+        attrs: { 'aria-hidden': 'true' },
+      });
+      const fallback = createSafeEl(doc, 'span', {
+        className: 'gc-emoji-sticker gc-missing-picture',
+        text: visual.code || 'MISSING_PICTURE',
+        attrs: { 'data-testid': 'missing-picture' },
+      });
+      media.append(fallback);
       btn.append(media);
     }
 
