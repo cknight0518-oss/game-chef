@@ -50,6 +50,8 @@ export function mountBossBattle(container, props = {}) {
     onBossWon,
     onPracticeFirst,
     onBack,
+    isTimeUpPending,
+    onTimeUp,
   } = props;
 
   const doc = container.ownerDocument;
@@ -289,7 +291,14 @@ export function mountBossBattle(container, props = {}) {
         text: 'Play Again',
         attrs: { type: 'button' },
       });
-      const handleReplay = () => startFreshBattle();
+      const handleReplay = () => {
+        if (typeof isTimeUpPending === 'function' && isTimeUpPending()) {
+          audio?.stop?.();
+          onTimeUp?.();
+          return;
+        }
+        startFreshBattle();
+      };
       replayBtn.addEventListener('click', handleReplay);
       cleanups.push(() => replayBtn.removeEventListener('click', handleReplay));
       actions.append(replayBtn);
@@ -311,7 +320,14 @@ export function mountBossBattle(container, props = {}) {
         text: 'Try Again',
         attrs: { type: 'button' },
       });
-      const handleTryAgain = () => startFreshBattle();
+      const handleTryAgain = () => {
+        if (typeof isTimeUpPending === 'function' && isTimeUpPending()) {
+          audio?.stop?.();
+          onTimeUp?.();
+          return;
+        }
+        startFreshBattle();
+      };
       tryAgainBtn.addEventListener('click', handleTryAgain);
       cleanups.push(() => tryAgainBtn.removeEventListener('click', handleTryAgain));
       actions.append(tryAgainBtn);
@@ -445,6 +461,10 @@ export function mountBossBattle(container, props = {}) {
     audio?.stop?.();
     if (battleState.status === 'won' || battleState.status === 'kind-loss') {
       renderOutcome(battleState.status);
+      return;
+    }
+    if (typeof isTimeUpPending === 'function' && isTimeUpPending()) {
+      onTimeUp?.();
       return;
     }
     renderQuestion();
