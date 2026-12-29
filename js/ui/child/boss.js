@@ -378,7 +378,12 @@ export function mountBossBattle(container, props = {}) {
       const whyLine = item?.why || 'Awesome!';
       setSafeText(feedbackText, formatDisplayLine(whyLine, nickname));
       if (!parentReads) {
-        audio?.playEveryday?.('cheer', resolveNickname(whyLine, nickname));
+        const spokenWhy = resolveNickname(whyLine, nickname);
+        if (typeof audio?.playCorrect === 'function') {
+          audio.playCorrect(spokenWhy);
+        } else {
+          audio?.playEveryday?.('cheer', spokenWhy);
+        }
       }
     } else {
       stageHandle?.markChoice?.(tappedKey, 'missed');
