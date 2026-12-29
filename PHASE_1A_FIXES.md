@@ -99,22 +99,48 @@ With no right answer, the child is stuck until someone taps "Skip lesson".
 
 **Done when** neither button can lose work without the parent confirming.
 
+### 7. Heart words are asked as picture questions
+
+"Heart words" here means words like `was`, `the` and `said`. The cheat sheet calls them "Star Words".
+
+**How it came up.** In the parent's own test with a chatbot, the game showed "was" and asked the child to tap the matching picture. No picture means "was".
+
+**How to see it.** Each of these passes the Checker with no errors:
+- 18 heart words, each with a random catalog picture marked as the right answer
+- the same 18 words, each with a thinking-face emoji as the right answer
+- the sample reading game, changed so the word "sun" has the dog picture as its right answer (no warning either)
+
+**Likely cause.** The AI gets mixed instructions, and only one of them is right for heart words.
+- `docs/cheatsheets/READING.md` (Step 8) has the right format: hear the word, then tap it among 3 similar words, such as `said` / `sand` / `sad`.
+- `js/ai/prompt-builder.js` (lines 407, 415 and 444) says to set `pictureOnly: true` on decoding and picture-match reading items, to add an emoji for any word not in the catalog, and to "Never substitute word cards for pre-readers". Its extra `pick` example for reading is also a picture match.
+
+**The right format already works in this build.** A `pick` game with written word choices and no pictures passed the Checker and played correctly. No new game type is needed.
+
+**Fix**
+- **Instructions:** In the prompt builder, say that heart words always use written word choices, never pictures or emoji. Add one short example next to the picture-match one. Make "Never substitute word cards" an exception for heart words.
+- **Checker, block:** a heart word in `promptDisplay` with `pictureOnly: true`. Use a short fixed list, such as `the, was, said, of, from, have, they, what, are, were, there, want`. The message should tell the AI which format to use instead.
+- **Checker, warn:** the right answer is a catalog picture whose name doesn't match the word shown. Keep this a warning, because a rhyming question can show "cat" and have "hat" as its answer.
+- **Checker, warn:** the right answer is an emoji on a picture-match question. The Checker can't tell what an emoji means, so ask the parent to look at it.
+- **Play screen:** the prompt bar currently shows "Tap the word of." right above the choices, so a child can match the letters without knowing the word. Speak the full line, but show something like "Tap the word you hear". In Parent Reads mode, the parent still needs a way to see the word.
+
+**Done when** all three cases above are blocked or flagged, a word-choice heart word game passes, and the target word isn't printed in the prompt bar.
+
 ---
 
 ## Smaller fixes
 
-7. **Harmless text gets blocked** (`js/engine/checker.js:28-29`). "One = 1!" is flagged as code, and "Count 1-10" as subtraction. Real event handlers such as `onclick=` must still be blocked, and real subtraction such as "5 - 2" must still need a `mathCheck`.
-8. **The level screen is all text for a non-reader** ("0 / 15 first tries (need 13 to unlock boss)"). Speak a short line when it opens, and use pictures for play and for the locked boss.
-9. **The boss progress bar is tiny.** It measured 27 x 14 pixels at 1280 x 800 (`css/play.css:791-805`). Give it a real width.
-10. **Some letter sounds may be too short.** The /s/, /m/ and /f/ clips lasted 0.26 to 0.29 seconds. Listen to them on the tablet, and remake them longer if they're hard to hear.
-11. **Counting 20 things on a 360 x 640 phone** clips the top and bottom rows by about 3 pixels.
+8. **Harmless text gets blocked** (`js/engine/checker.js:28-29`). "One = 1!" is flagged as code, and "Count 1-10" as subtraction. Real event handlers such as `onclick=` must still be blocked, and real subtraction such as "5 - 2" must still need a `mathCheck`.
+9. **The level screen is all text for a non-reader** ("0 / 15 first tries (need 13 to unlock boss)"). Speak a short line when it opens, and use pictures for play and for the locked boss.
+10. **The boss progress bar is tiny.** It measured 27 x 14 pixels at 1280 x 800 (`css/play.css:791-805`). Give it a real width.
+11. **Some letter sounds may be too short.** The /s/, /m/ and /f/ clips lasted 0.26 to 0.29 seconds. Listen to them on the tablet, and remake them longer if they're hard to hear.
+12. **Counting 20 things on a 360 x 640 phone** clips the top and bottom rows by about 3 pixels.
 
 ---
 
 ## Not tested
 
 - A real tablet, a real device voice, or the live GitHub Pages site
-- A game freshly written by an AI
+- A game freshly written by an AI. Item 7 came from the parent's test, and this review did not see that game file.
 - Offline mode, since Task 12 isn't built yet
 
 After fixes 1 and 2, please replay both by ear on the tablet with a game that mixes several letter sounds.
