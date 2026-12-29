@@ -82,6 +82,7 @@ export function createAudioPlayer(options = {}) {
 
   let playGen = 0;
   let activeSrc = null;
+  let activeSrcFinish = null;
   let activeUtter = null;
   let voicesPromise = null;
 
@@ -98,17 +99,23 @@ export function createAudioPlayer(options = {}) {
       return;
     }
     const src = activeSrc;
+    const finish = activeSrcFinish;
     activeSrc = null;
+    activeSrcFinish = null;
     try {
       src.onended = null;
       src.stop();
     } catch {
       // Source may already be stopped.
     }
-    try {
-      src.disconnect?.();
-    } catch {
-      // Ignore disconnect errors.
+    if (finish) {
+      finish(false);
+    } else {
+      try {
+        src.disconnect?.();
+      } catch {
+        // Ignore disconnect errors.
+      }
     }
   }
 
@@ -172,7 +179,7 @@ export function createAudioPlayer(options = {}) {
     return voicesPromise;
   }
 
-  async function defaultSpeakChunk(text, onUtter) {
+  async function defaultSpeakChunk(text, onUtter, isCancelled) {
     // Avoid asking Web Speech API to read bare punctuation like "." aloud.
     if (!text || !/[a-z0-9]/i.test(text)) {
       return 'ok';
@@ -184,6 +191,9 @@ export function createAudioPlayer(options = {}) {
     }
 
     const voices = await waitForVoices(synth);
+    if (isCancelled?.()) {
+      return 'ok';
+    }
     if (!voices || voices.length === 0) {
       return 'no-tts';
     }
@@ -261,6 +271,7 @@ export function createAudioPlayer(options = {}) {
         settled = true;
         if (activeSrc === src) {
           activeSrc = null;
+          activeSrcFinish = null;
         }
         try {
           src.disconnect?.();
@@ -271,6 +282,7 @@ export function createAudioPlayer(options = {}) {
       };
 
       activeSrc = src;
+      activeSrcFinish = finish;
       src.onended = () => finish(true);
       try {
         src.start();
@@ -312,9 +324,15 @@ export function createAudioPlayer(options = {}) {
         return;
       }
       if (tok.type === 'tts') {
-        const result = await speak(tok.text, (utter) => {
-          activeUtter = utter;
-        });
+        const result = await speak(
+          tok.text,
+          (utter) => {
+            if (gen === playGen) {
+              activeUtter = utter;
+            }
+          },
+          () => gen !== playGen,
+        );
         if (gen !== playGen) {
           return;
         }

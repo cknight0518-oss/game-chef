@@ -258,6 +258,8 @@ export function createVoiceRecorder(options = {}) {
   );
 
   let recording = false;
+  let starting = false;
+  let startCancelled = false;
   let activeRecorder = null;
   let activeStream = null;
   let chunks = [];
@@ -285,6 +287,9 @@ export function createVoiceRecorder(options = {}) {
 
   function stop() {
     clearCapTimer();
+    if (starting) {
+      startCancelled = true;
+    }
     const rec = activeRecorder;
     if (rec && rec.state !== 'inactive') {
       try {
@@ -299,7 +304,7 @@ export function createVoiceRecorder(options = {}) {
   }
 
   async function start() {
-    if (recording) {
+    if (recording || starting) {
       return false;
     }
 
@@ -317,14 +322,26 @@ export function createVoiceRecorder(options = {}) {
       return false;
     }
 
+    starting = true;
+    startCancelled = false;
     let stream;
     try {
       stream = await devices.getUserMedia({ audio: true });
     } catch (err) {
+      starting = false;
+      startCancelled = false;
       onError?.(mapRecorderError(err));
       return false;
     }
 
+    if (startCancelled) {
+      starting = false;
+      startCancelled = false;
+      stopStreamTracks(stream);
+      return false;
+    }
+
+    starting = false;
     activeStream = stream;
     chunks = [];
     abortedByError = false;

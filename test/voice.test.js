@@ -476,6 +476,90 @@ test('createVoiceRecorder enforces no timeslice, stops mic tracks on stop/error,
   assert.equal(throwTrackStops, 1);
   assert.equal(throwRec.isRecording(), false);
   assert.equal(throwErrors.length, 1);
+
+  // Throwing MediaRecorder constructor stops all mic tracks and invokes onError
+  class ThrowingCtorRecorder {
+    constructor() {
+      throw new Error('ctor failed');
+    }
+  }
+  let ctorTrackStops = 0;
+  const ctorErrors = [];
+  const ctorRec = createVoiceRecorder({
+    mediaDevices: {
+      async getUserMedia() {
+        return { getTracks: () => [{ stop: () => { ctorTrackStops += 1; } }, { stop: () => { ctorTrackStops += 1; } }] };
+      },
+    },
+    MediaRecorderImpl: ThrowingCtorRecorder,
+    onError: (err) => ctorErrors.push(err),
+  });
+  assert.equal(await ctorRec.start(), false);
+  assert.equal(ctorTrackStops, 2);
+  assert.equal(ctorRec.isRecording(), false);
+  assert.equal(ctorErrors.length, 1);
+  assert.match(ctorErrors[0].message, /ctor failed/i);
+
+  // Double-tap start() while getUserMedia is pending calls getUserMedia only once
+  let resolveStream;
+  let raceCalls = 0;
+  let raceTrackStops = 0;
+  const raceRec = createVoiceRecorder({
+    mediaDevices: {
+      getUserMedia() {
+        raceCalls += 1;
+        return new Promise((resolve) => {
+          resolveStream = resolve;
+        });
+      },
+    },
+    MediaRecorderImpl: FakeMediaRecorder,
+    now: () => fakeNow,
+  });
+  const firstStart = raceRec.start();
+  const secondStart = raceRec.start();
+  assert.equal(await secondStart, false);
+  assert.equal(raceCalls, 1);
+  resolveStream({ getTracks: () => [{ stop: () => { raceTrackStops += 1; } }] });
+  assert.equal(await firstStart, true);
+  assert.equal(raceRec.isRecording(), true);
+  raceRec.stop();
+  await new Promise((r) => setTimeout(r, 10));
+  assert.equal(raceTrackStops, 1);
+  assert.equal(raceRec.isRecording(), false);
+
+  // Calling stop() while getUserMedia is pending immediately stops tracks without starting MediaRecorder
+  let resolveCancelledStream;
+  let cancelledTrackStops = 0;
+  let recorderConstructed = false;
+  class SpyRecorder extends FakeMediaRecorder {
+    constructor(stream, opts) {
+      recorderConstructed = true;
+      super(stream, opts);
+    }
+  }
+  const cancelRec = createVoiceRecorder({
+    mediaDevices: {
+      getUserMedia() {
+        return new Promise((resolve) => {
+          resolveCancelledStream = resolve;
+        });
+      },
+    },
+    MediaRecorderImpl: SpyRecorder,
+  });
+  const pendingStart = cancelRec.start();
+  cancelRec.stop();
+  resolveCancelledStream({
+    getTracks: () => [
+      { stop: () => { cancelledTrackStops += 1; } },
+      { stop: () => { cancelledTrackStops += 1; } },
+    ],
+  });
+  assert.equal(await pendingStart, false);
+  assert.equal(cancelledTrackStops, 2);
+  assert.equal(recorderConstructed, false);
+  assert.equal(cancelRec.isRecording(), false);
 });
 
 test('all 26 offline phoneme MP3 clips a..z exist and are > 500 bytes', () => {

@@ -216,3 +216,149 @@ test('createAudioPlayer cancels stale generations cleanly and yields 50ms only w
     globalThis.speechSynthesis = origSynth;
   }
 });
+
+test('defaultSpeakChunk aborted during waitForVoices via stop() or overlapping playPrompt() does not call synth.speak()', async () => {
+  const origSynth = globalThis.speechSynthesis;
+  const origUtter = globalThis.SpeechSynthesisUtterance;
+
+  class FakeUtterance {
+    constructor(text) {
+      this.text = text;
+      this.onend = null;
+      this.onerror = null;
+    }
+  }
+
+  globalThis.SpeechSynthesisUtterance = FakeUtterance;
+
+  function makeAsyncVoiceSynth(spoken) {
+    let voices = [];
+    const listeners = [];
+    return {
+      speaking: false,
+      pending: false,
+      getVoices() {
+        return voices;
+      },
+      addEventListener(type, fn) {
+        if (type === 'voiceschanged') {
+          listeners.push(fn);
+        }
+      },
+      removeEventListener(type, fn) {
+        const idx = listeners.indexOf(fn);
+        if (idx >= 0) {
+          listeners.splice(idx, 1);
+        }
+      },
+      cancel() {
+        this.speaking = false;
+        this.pending = false;
+      },
+      speak(utter) {
+        spoken.push(utter.text);
+        utter.onend?.();
+      },
+      resolveVoices(nextVoices) {
+        voices = nextVoices;
+        while (listeners.length > 0) {
+          const fn = listeners.shift();
+          fn();
+        }
+      },
+    };
+  }
+
+  try {
+    // Case A: stop() while waitForVoices is pending
+    const spokenStop = [];
+    const synthStop = makeAsyncVoiceSynth(spokenStop);
+    globalThis.speechSynthesis = synthStop;
+    const playerStop = createAudioPlayer({ ctx: createFakeAudioContext() });
+
+    const stoppedPrompt = playerStop.playPrompt('Stale');
+    await Promise.resolve();
+    playerStop.stop();
+    synthStop.resolveVoices([{ lang: 'en-US', localService: true }]);
+    await stoppedPrompt;
+    assert.deepEqual(spokenStop, []);
+
+    // Case B: overlapping playPrompt() while waitForVoices is pending
+    const spokenOverlap = [];
+    const synthOverlap = makeAsyncVoiceSynth(spokenOverlap);
+    globalThis.speechSynthesis = synthOverlap;
+    const playerOverlap = createAudioPlayer({ ctx: createFakeAudioContext() });
+
+    const first = playerOverlap.playPrompt('First');
+    await Promise.resolve();
+    const second = playerOverlap.playPrompt('Second');
+    await Promise.resolve();
+    synthOverlap.resolveVoices([{ lang: 'en-US', localService: true }]);
+    await Promise.all([first, second]);
+    assert.deepEqual(spokenOverlap, ['Second']);
+  } finally {
+    globalThis.speechSynthesis = origSynth;
+    globalThis.SpeechSynthesisUtterance = origUtter;
+  }
+});
+
+test('playClipBuffer() and playPrompt() settle cleanly when interrupted mid-AudioBufferSourceNode', async () => {
+  const started = [];
+  const stopped = [];
+  const manualCtx = {
+    state: 'running',
+    destination: { kind: 'dest' },
+    createBufferSource() {
+      const node = {
+        buffer: null,
+        onended: null,
+        connect() {},
+        disconnect() {},
+        start() {
+          started.push(node);
+        },
+        stop() {
+          stopped.push(node);
+          node.onended = null;
+        },
+      };
+      return node;
+    },
+  };
+
+  const spoken = [];
+  const player = createAudioPlayer({
+    ctx: manualCtx,
+    async getClipBuffer(id) {
+      return { id };
+    },
+    async speakChunk(text) {
+      spoken.push(text);
+      return 'ok';
+    },
+  });
+
+  // Case A: stop() interrupts playClipBuffer() and resolves false instead of hanging
+  const pClip = player.playClipBuffer({ id: 'a' });
+  await Promise.resolve();
+  assert.equal(started.length, 1);
+  player.stop();
+  const clipResult = await pClip;
+  assert.equal(clipResult, false);
+  assert.equal(stopped.length, 1);
+
+  // Case B: newer playClipBuffer() interrupts playPrompt() mid-sound and prevents trailing TTS
+  const pPrompt = player.playPrompt('[sound:a] After');
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(started.length, 2);
+  const pNext = player.playClipBuffer({ id: 'b' });
+  await Promise.resolve();
+  assert.equal(started.length, 3);
+  assert.equal(stopped.length, 2);
+  started[2].onended?.();
+
+  const [, nextResult] = await Promise.all([pPrompt, pNext]);
+  assert.equal(nextResult, true);
+  assert.deepEqual(spoken, []);
+});
+
