@@ -16,8 +16,10 @@ import {
   applyThemeTokens,
   createRunInstructionGate,
   formatDisplayLine,
-  getRepeatedInstructionPrompts,
+  getPostLessonSuppressedPrompt,
+  getPromptBarDisplay,
   resolveAssetSrc,
+  runWalkthroughSequence,
 } from './shared.js';
 
 /**
@@ -52,17 +54,16 @@ export function mountPlayScreen(container, props = {}) {
   let stats = initialStats ? { ...createInitialLevelStats(), ...initialStats } : createInitialLevelStats();
   let stageHandle = null;
   let timers = [];
+  let waitCancels = [];
+  let walkthroughGen = 0;
   let destroyed = false;
 
   const allItems = getEffectiveLevelItems(level, catalog);
   const instructionGate = createRunInstructionGate(level?.type);
   if (lessonCompletedAloud) {
-    if (level?.type === 'count') {
-      instructionGate.markSpoken(level?.promptSpeak || 'count');
-    } else {
-      for (const repeated of getRepeatedInstructionPrompts(allItems, level?.promptSpeak || '')) {
-        instructionGate.markSpoken(repeated);
-      }
+    const suppressed = getPostLessonSuppressedPrompt(level, allItems);
+    if (suppressed) {
+      instructionGate.markSpoken(suppressed);
     }
   }
   let roundItems = [];
@@ -74,22 +75,35 @@ export function mountPlayScreen(container, props = {}) {
   let currentSpokenPrompt = '';
 
   const clearTimers = () => {
+    walkthroughGen += 1;
     for (const id of timers) {
       clearTimeout(id);
     }
     timers = [];
+    const cancels = waitCancels;
+    waitCancels = [];
+    for (const cancel of cancels) {
+      cancel();
+    }
   };
 
-  const schedule = (fn, ms) => {
-    const id = setTimeout(() => {
-      timers = timers.filter((t) => t !== id);
-      if (!destroyed) {
-        fn();
-      }
-    }, ms);
-    timers.push(id);
-    return id;
-  };
+  const waitCancellable = (ms) =>
+    new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) {
+          return;
+        }
+        done = true;
+        clearTimeout(id);
+        timers = timers.filter((t) => t !== id);
+        waitCancels = waitCancels.filter((fn) => fn !== finish);
+        resolve();
+      };
+      const id = setTimeout(finish, ms);
+      timers.push(id);
+      waitCancels.push(finish);
+    });
 
   const shell = createSafeEl(doc, 'section', {
     className: 'gc-play-shell',
@@ -132,20 +146,8 @@ export function mountPlayScreen(container, props = {}) {
     text: parentReads ? 'Parent Reads: ON' : 'Parent Reads',
     attrs: { type: 'button', 'aria-pressed': parentReads ? 'true' : 'false' },
   });
-  const onParentReadsClick = () => {
-    parentReads = !parentReads;
-    setSafeText(parentReadsBtn, parentReads ? 'Parent Reads: ON' : 'Parent Reads');
-    parentReadsBtn.setAttribute('aria-pressed', parentReads ? 'true' : 'false');
-    if (parentReads) {
-      audio?.stop?.();
-    }
-    onToggleParentReads?.(parentReads);
-  };
-  parentReadsBtn.addEventListener('click', onParentReadsClick);
-  cleanups.push(() => parentReadsBtn.removeEventListener('click', onParentReadsClick));
-  rightGroup.append(parentReadsBtn);
-
-  topbar.append(leftGroup, rightGroup);
+  let currentPromptInfo = { isMasked: false, displayText: '', spokenText: '', peekText: '' };
+  let peekVisible = false;
 
   const promptBar = createSafeEl(doc, 'div', { className: 'gc-prompt-bar' });
   const repeatBtn = createSafeEl(doc, 'button', {
@@ -157,7 +159,52 @@ export function mountPlayScreen(container, props = {}) {
     className: 'gc-prompt-text',
     attrs: { 'aria-live': 'polite' },
   });
-  promptBar.append(repeatBtn, promptText);
+  const peekBtn = createSafeEl(doc, 'button', {
+    className: 'gc-btn gc-btn-quiet gc-peek-btn',
+    text: 'Show word',
+    attrs: { type: 'button', hidden: '', 'aria-pressed': 'false' },
+  });
+
+  function syncPromptPeek() {
+    const canPeek = parentReads && currentPromptInfo.isMasked && Boolean(currentPromptInfo.peekText);
+    if (!canPeek) {
+      peekVisible = false;
+      peekBtn.setAttribute('hidden', '');
+      peekBtn.setAttribute('aria-pressed', 'false');
+      setSafeText(peekBtn, 'Show word');
+      setSafeText(promptText, currentPromptInfo.displayText);
+      return;
+    }
+    peekBtn.removeAttribute('hidden');
+    peekBtn.setAttribute('aria-pressed', peekVisible ? 'true' : 'false');
+    setSafeText(peekBtn, peekVisible ? 'Hide word' : 'Show word');
+    setSafeText(promptText, peekVisible ? currentPromptInfo.peekText : currentPromptInfo.displayText);
+  }
+
+  const onPeekClick = () => {
+    peekVisible = !peekVisible;
+    syncPromptPeek();
+  };
+  peekBtn.addEventListener('click', onPeekClick);
+  cleanups.push(() => peekBtn.removeEventListener('click', onPeekClick));
+
+  const onParentReadsClick = () => {
+    parentReads = !parentReads;
+    setSafeText(parentReadsBtn, parentReads ? 'Parent Reads: ON' : 'Parent Reads');
+    parentReadsBtn.setAttribute('aria-pressed', parentReads ? 'true' : 'false');
+    if (parentReads) {
+      audio?.stop?.();
+    }
+    syncPromptPeek();
+    onToggleParentReads?.(parentReads);
+  };
+  parentReadsBtn.addEventListener('click', onParentReadsClick);
+  cleanups.push(() => parentReadsBtn.removeEventListener('click', onParentReadsClick));
+  rightGroup.append(parentReadsBtn);
+
+  topbar.append(leftGroup, rightGroup);
+
+  promptBar.append(repeatBtn, promptText, peekBtn);
   headerStack.append(topbar, promptBar);
 
   const onRepeat = () => {
@@ -246,18 +293,25 @@ export function mountPlayScreen(container, props = {}) {
     onSaveProgress?.(stats);
   }
 
-  function runWalkthrough(item) {
+  function runWalkthrough(item, introPromise = null) {
     clearTimers();
+    const myGen = walkthroughGen;
     walkthroughActive = true;
     const plan = buildWalkthrough(level?.type, item);
     const steps = Array.isArray(plan?.steps) ? plan.steps : [];
 
     stageHandle?.clearCountHighlights?.();
-    const stepDelay = level?.type === 'count' ? 800 : 850;
-    let offset = 200;
 
-    steps.forEach((step, idx) => {
-      schedule(() => {
+    const isCancelled = () => destroyed || questionCompleted || myGen !== walkthroughGen;
+
+    void runWalkthroughSequence({
+      steps,
+      levelType: level?.type,
+      parentReads,
+      introPromise,
+      isCancelled,
+      waitFn: waitCancellable,
+      onStep(step, _idx, isFinal) {
         if (typeof step.countIndex === 'number') {
           stageHandle?.highlightCountIndex?.(step.countIndex);
         }
@@ -265,18 +319,19 @@ export function mountPlayScreen(container, props = {}) {
           stageHandle?.highlightTarget?.(step.highlightTarget);
         }
         if (step.speak) {
-          const isFinal = idx === steps.length - 1;
           const displayLine = formatDisplayLine(step.speak, nickname);
           setSafeText(
             feedbackText,
             isFinal ? `${displayLine} Tap the glowing answer to finish!` : displayLine,
           );
-          if (!parentReads) {
-            audio?.playPrompt?.(resolveNickname(step.speak, nickname));
-          }
         }
-      }, offset);
-      offset += stepDelay;
+      },
+      speakStep(text) {
+        if (parentReads || !audio?.playPrompt) {
+          return Promise.resolve();
+        }
+        return Promise.resolve(audio.playPrompt(resolveNickname(text, nickname)));
+      },
     });
   }
 
@@ -341,10 +396,11 @@ export function mountPlayScreen(container, props = {}) {
     if (!walkthroughActive) {
       const introLine = "Let's do this one together!";
       setSafeText(feedbackText, introLine);
-      if (!parentReads) {
-        audio?.playEveryday?.('encourage', introLine);
-      }
-      schedule(() => runWalkthrough(item), 1400);
+      const introPromise =
+        !parentReads && audio?.playEveryday
+          ? Promise.resolve(audio.playEveryday('encourage', introLine))
+          : null;
+      runWalkthrough(item, introPromise);
     }
   }
 
@@ -391,8 +447,10 @@ export function mountPlayScreen(container, props = {}) {
     );
 
     currentSpokenPrompt = cheerLine;
+    currentPromptInfo = { isMasked: false, displayText: cheerLine, spokenText: cheerLine, peekText: '' };
+    peekVisible = false;
     setSafeText(questionPill, 'Round Complete!');
-    setSafeText(promptText, cheerLine);
+    syncPromptPeek();
     promptBar.removeAttribute('hidden');
     parentConfirmRow.setAttribute('hidden', '');
     nextBtn.setAttribute('hidden', '');
@@ -451,6 +509,7 @@ export function mountPlayScreen(container, props = {}) {
       attrs: { type: 'button' },
     });
     const handleAgain = () => {
+      instructionGate.reset();
       dealNewRound(null);
       renderQuestion();
     };
@@ -490,10 +549,12 @@ export function mountPlayScreen(container, props = {}) {
     walkthroughActive = false;
     questionCompleted = false;
     currentSpokenPrompt = item?.speak || level?.promptSpeak || '';
+    currentPromptInfo = getPromptBarDisplay(item, level?.promptSpeak || '', nickname);
+    peekVisible = false;
 
     setSafeText(questionPill, `Question ${questionIndex + 1} / ${roundItems.length}`);
     updateMasteryPill();
-    setSafeText(promptText, formatDisplayLine(currentSpokenPrompt, nickname));
+    syncPromptPeek();
 
     feedbackStrip.classList.remove('is-success', 'is-encourage');
     setSafeText(

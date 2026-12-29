@@ -17,6 +17,8 @@ export function mountChildHub(container, props = {}) {
     nickname = '',
     theme,
     assetBase = './',
+    audio = null,
+    parentReads = false,
     onPlayLevel,
     onStartBoss,
     onBack,
@@ -76,7 +78,7 @@ export function mountChildHub(container, props = {}) {
   const masteryPill = createSafeEl(doc, 'span', {
     className: 'gc-progress-pill',
     text: mastered
-      ? 'Level Mastered!'
+      ? '⭐ Level Mastered!'
       : `${firstTryRight} / ${MASTERY_WINDOW} first tries`,
   });
   topbar.append(masteryPill);
@@ -103,8 +105,8 @@ export function mountChildHub(container, props = {}) {
   });
   const greetingText = resolveNickname(
     bossUnlocked
-      ? 'Way to go, {name}! Your boss battle is ready!'
-      : 'Hi, {name}! Play the level to earn the boss battle!',
+      ? 'Way to go, {name}! Tap Battle Boss to play!'
+      : 'Hi, {name}! Tap Play to start your adventure!',
     nickname,
   );
   const subEl = createSafeEl(doc, 'p', {
@@ -116,9 +118,16 @@ export function mountChildHub(container, props = {}) {
 
   const cards = createSafeEl(doc, 'div', { className: 'gc-hub-cards' });
 
-  // Level Card
+  // Level Card (visual play badge + progress meter)
   const levelCard = createSafeEl(doc, 'div', { className: 'gc-hub-card is-ready' });
   const levelHead = createSafeEl(doc, 'div');
+  const levelRow = createSafeEl(doc, 'div', { className: 'gc-hub-boss-row' });
+  const playThumb = createSafeEl(doc, 'div', {
+    className: 'gc-hub-play-thumb',
+    text: mastered ? '⭐' : '▶',
+    attrs: { 'aria-hidden': 'true' },
+  });
+  const levelCopy = createSafeEl(doc, 'div');
   const levelTitle = createSafeEl(doc, 'h2', {
     className: 'gc-hub-card-title',
     text: level?.title || 'Level 1',
@@ -133,6 +142,9 @@ export function mountChildHub(container, props = {}) {
     className: 'gc-hub-sub',
     text: levelGoalText,
   });
+  levelCopy.append(levelTitle, levelSub);
+  levelRow.append(playThumb, levelCopy);
+
   const meter = createSafeEl(doc, 'div', {
     className: 'gc-hub-meter',
     attrs: { role: 'progressbar', 'aria-valuenow': String(meterPct), 'aria-valuemin': '0', 'aria-valuemax': '100' },
@@ -140,11 +152,11 @@ export function mountChildHub(container, props = {}) {
   const meterFill = createSafeEl(doc, 'div', { className: 'gc-hub-meter-fill' });
   meterFill.style.width = `${meterPct}%`;
   meter.append(meterFill);
-  levelHead.append(levelTitle, levelSub, meter);
+  levelHead.append(levelRow, meter);
 
   const playBtn = createSafeEl(doc, 'button', {
     className: 'gc-btn gc-btn-primary',
-    text: mastered ? 'Practice Level' : 'Play Level',
+    text: mastered ? '▶ Practice Level' : '▶ Play Level',
     attrs: { type: 'button' },
   });
   const handlePlay = () => {
@@ -156,14 +168,14 @@ export function mountChildHub(container, props = {}) {
   cleanups.push(() => playBtn.removeEventListener('click', handlePlay));
   levelCard.append(levelHead, playBtn);
 
-  // Boss Card
+  // Boss Card (visual padlock overlay when locked)
   const bossCard = createSafeEl(doc, 'div', {
-    className: bossUnlocked ? 'gc-hub-card is-boss-unlocked' : 'gc-hub-card',
+    className: bossUnlocked ? 'gc-hub-card is-boss-unlocked' : 'gc-hub-card is-boss-locked',
   });
   const bossHead = createSafeEl(doc, 'div');
   const bossRow = createSafeEl(doc, 'div', { className: 'gc-hub-boss-row' });
   const bossThumb = createSafeEl(doc, 'div', {
-    className: 'gc-hub-boss-thumb',
+    className: bossUnlocked ? 'gc-hub-boss-thumb' : 'gc-hub-boss-thumb is-locked',
     attrs: { 'aria-hidden': 'true' },
   });
   const bossImgPath = theme?.slots?.bossDefault || 'assets/worlds/jungle/boss-dino.svg';
@@ -172,6 +184,15 @@ export function mountChildHub(container, props = {}) {
     attrs: { src: resolveAssetSrc(bossImgPath, assetBase), alt: '' },
   });
   bossThumb.append(bossImg);
+  if (!bossUnlocked) {
+    bossThumb.append(
+      createSafeEl(doc, 'span', {
+        className: 'gc-hub-lock-badge',
+        text: '🔒',
+        attrs: { 'aria-hidden': 'true' },
+      }),
+    );
+  }
 
   const bossCopy = createSafeEl(doc, 'div');
   const bossName = createSafeEl(doc, 'h2', {
@@ -193,7 +214,7 @@ export function mountChildHub(container, props = {}) {
 
   const bossBtn = createSafeEl(doc, 'button', {
     className: bossUnlocked ? 'gc-btn gc-btn-sun' : 'gc-btn gc-btn-secondary',
-    text: !bossUnlocked ? 'Boss Locked' : bossCleared ? 'Beat Again!' : 'Boss Ready!',
+    text: !bossUnlocked ? '🔒 Boss Locked' : bossCleared ? '🏆 Beat Again!' : '⭐ Boss Ready!',
     attrs: { type: 'button' },
   });
   bossBtn.disabled = !bossUnlocked || !boss;
@@ -225,6 +246,10 @@ export function mountChildHub(container, props = {}) {
 
   shell.append(topbar, main, footer);
   container.append(shell);
+
+  if (!parentReads && greetingText) {
+    audio?.playPrompt?.(greetingText);
+  }
 
   return {
     destroy() {

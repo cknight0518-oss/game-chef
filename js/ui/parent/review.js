@@ -1,6 +1,11 @@
 import { CAPABILITIES } from '../../capabilities.js';
 import { buildReplacementPrompt } from '../../ai/prompt-builder.js';
-import { checkGame, computeContentHash, formatFixMessage } from '../../engine/checker.js';
+import {
+  checkGame,
+  computeContentHash,
+  formatFixMessage,
+  mergeReplacementItems,
+} from '../../engine/checker.js';
 import { countGeneratedQuestions, expandGeneratedItems } from '../../engine/generator.js';
 import { createSafeEl, resolveNickname, setSafeText } from '../safe-text.js';
 import { resolveVisual } from '../visuals.js';
@@ -93,6 +98,7 @@ export function mountReviewGame(container, props = {}) {
     theme = null,
     assetBase = './',
     onApproveSave,
+    onSaveDraft,
     onBack,
   } = props;
 
@@ -104,7 +110,15 @@ export function mountReviewGame(container, props = {}) {
   let saving = false;
   const persistentWarnings = Array.isArray(initialWarnings) ? initialWarnings.slice() : [];
   let draft = cloneData(gameJson || {});
+  const initialDraftHash = computeContentHash(draft);
   let latestCheck = checkGame(draft, { capabilities: CAPABILITIES, catalog });
+
+  function hasUnsavedWork() {
+    if (!existingRecord) {
+      return true;
+    }
+    return computeContentHash(draft) !== initialDraftHash;
+  }
 
   function getCombinedWarnings() {
     const combined = [
@@ -125,6 +139,7 @@ export function mountReviewGame(container, props = {}) {
 
   let replacementPromptText = '';
   let replacementReason = '';
+  let replacementNotice = '';
   const rootCleanups = [];
   let itemsCleanups = [];
 
@@ -324,14 +339,91 @@ export function mountReviewGame(container, props = {}) {
       text: 'Read every question and tweak any wording before your child plays.',
     }),
   );
+  const exitConfirmCard = createSafeEl(doc, 'section', {
+    className: 'gc-card gc-checker-warnings',
+    attrs: { role: 'alertdialog', 'aria-label': 'Unsaved review changes', hidden: '' },
+  });
+  const exitConfirmTitle = createSafeEl(doc, 'strong', {
+    text: 'Leave before saving?',
+  });
+  const exitConfirmCopy = createSafeEl(doc, 'p', {
+    className: 'gc-muted-copy',
+    text: 'You have an unsaved game or edits. Save it privately as Needs Review so you can finish later, or keep editing.',
+  });
+  const exitConfirmErr = createSafeEl(doc, 'p', {
+    className: 'gc-error-text',
+    attrs: { role: 'alert', hidden: '' },
+  });
+  const exitConfirmRow = createSafeEl(doc, 'div', { className: 'gc-row' });
+  const keepEditingBtn = createSafeEl(doc, 'button', {
+    className: 'gc-btn gc-btn-primary',
+    text: 'Keep editing',
+    attrs: { type: 'button' },
+  });
+  const saveDraftBtn = createSafeEl(doc, 'button', {
+    className: 'gc-btn gc-btn-secondary',
+    text: 'Save draft (Needs Review)',
+    attrs: { type: 'button' },
+  });
+  const leaveWithoutSavingBtn = createSafeEl(doc, 'button', {
+    className: 'gc-btn gc-btn-quiet gc-danger-btn',
+    text: 'Leave without saving',
+    attrs: { type: 'button' },
+  });
+
+  registerListener(keepEditingBtn, 'click', () => {
+    exitConfirmCard.setAttribute('hidden', '');
+    exitConfirmErr.setAttribute('hidden', '');
+  });
+  registerListener(saveDraftBtn, 'click', async () => {
+    if (saving || typeof onSaveDraft !== 'function') {
+      return;
+    }
+    saving = true;
+    saveDraftBtn.disabled = true;
+    exitConfirmErr.setAttribute('hidden', '');
+    setSafeText(saveDraftBtn, 'Saving draft…');
+    try {
+      await onSaveDraft({ gameJson: draft, existingRecord });
+    } catch (err) {
+      if (!destroyed) {
+        saving = false;
+        saveDraftBtn.disabled = false;
+        setSafeText(saveDraftBtn, 'Save draft (Needs Review)');
+        setSafeText(exitConfirmErr, err?.message || 'Could not save draft. Please try again.');
+        exitConfirmErr.removeAttribute('hidden');
+      }
+    }
+  });
+  registerListener(leaveWithoutSavingBtn, 'click', () => {
+    onBack?.();
+  });
+
+  exitConfirmRow.append(keepEditingBtn);
+  if (typeof onSaveDraft === 'function') {
+    exitConfirmRow.append(saveDraftBtn);
+  }
+  exitConfirmRow.append(leaveWithoutSavingBtn);
+  exitConfirmCard.append(exitConfirmTitle, exitConfirmCopy, exitConfirmErr, exitConfirmRow);
+
+  function requestExit() {
+    if (!hasUnsavedWork()) {
+      onBack?.();
+      return;
+    }
+    exitConfirmCard.removeAttribute('hidden');
+    exitConfirmCard.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    keepEditingBtn.focus?.();
+  }
+
   const backBtn = createSafeEl(doc, 'button', {
     className: 'gc-btn gc-btn-secondary',
     text: '← Back',
     attrs: { type: 'button' },
   });
-  registerListener(backBtn, 'click', () => onBack?.());
+  registerListener(backBtn, 'click', requestExit);
   header.append(headerCopy, backBtn);
-  inner.append(header);
+  inner.append(header, exitConfirmCard);
 
   // Live checker status container (re-rendered smoothly on edits)
   let statusCleanups = [];
@@ -652,6 +744,16 @@ export function mountReviewGame(container, props = {}) {
         replaceHost.replaceChildren();
         itemsListEl.replaceChildren();
 
+        if (replacementNotice) {
+          replaceHost.append(
+            createSafeEl(doc, 'div', {
+              className: 'gc-checker-ok',
+              text: replacementNotice,
+              attrs: { role: 'status', 'aria-live': 'polite' },
+            }),
+          );
+        }
+
         if (replacementPromptText) {
           const repCard = createSafeEl(doc, 'div', { className: 'gc-replace-card' });
           repCard.append(
@@ -665,11 +767,74 @@ export function mountReviewGame(container, props = {}) {
               itemsCleanups,
             ),
           );
+
+          const pasteField = createSafeEl(doc, 'div', { className: 'gc-field' });
+          const pasteId = 'gc-replacement-paste';
+          pasteField.append(
+            createSafeEl(doc, 'label', {
+              className: 'gc-label',
+              text: 'Paste replacement questions JSON ({ "items": [...] })',
+              attrs: { for: pasteId },
+            }),
+          );
+          const pasteTa = createSafeEl(doc, 'textarea', {
+            className: 'gc-code-textarea',
+            attrs: {
+              id: pasteId,
+              placeholder: 'Paste the AI reply containing { "items": [ ... ] } here…',
+            },
+          });
+          pasteField.append(pasteTa);
+
+          const pasteErr = createSafeEl(doc, 'p', {
+            className: 'gc-error-text',
+            attrs: { role: 'alert', hidden: '' },
+          });
+
+          const repActions = createSafeEl(doc, 'div', { className: 'gc-row' });
+          const addRepBtn = createSafeEl(doc, 'button', {
+            className: 'gc-btn gc-btn-primary',
+            text: 'Add Replacement Questions',
+            attrs: { type: 'button' },
+          });
           const dismissBtn = createSafeEl(doc, 'button', {
             className: 'gc-btn gc-btn-quiet',
             text: 'Dismiss',
             attrs: { type: 'button' },
           });
+
+          registerListener(
+            addRepBtn,
+            'click',
+            () => {
+              const merged = mergeReplacementItems(draft, pasteTa.value, {
+                capabilities: CAPABILITIES,
+                catalog,
+              });
+              if (!merged.ok || !merged.game) {
+                const msg = (merged.errors || [])
+                  .map((e) => `[${e.code}] ${e.message}`)
+                  .join(' ');
+                setSafeText(
+                  pasteErr,
+                  msg || 'Could not add those questions. Check the JSON and try again.',
+                );
+                pasteErr.removeAttribute('hidden');
+                return;
+              }
+              const mergedItems = merged.game.phases?.[0]?.levels?.[0]?.items;
+              if (Array.isArray(mergedItems)) {
+                level.items.splice(0, level.items.length, ...mergedItems);
+              }
+              replacementPromptText = '';
+              replacementReason = '';
+              replacementNotice = `Added ${merged.addedCount} replacement ${merged.addedCount === 1 ? 'question' : 'questions'}! You can now remove any question you want and re-tick approval.`;
+              handleDraftChange();
+              renderItemsSection();
+            },
+            itemsCleanups,
+          );
+
           registerListener(
             dismissBtn,
             'click',
@@ -680,7 +845,8 @@ export function mountReviewGame(container, props = {}) {
             },
             itemsCleanups,
           );
-          repCard.append(dismissBtn);
+          repActions.append(addRepBtn, dismissBtn);
+          repCard.append(pasteField, pasteErr, repActions);
           replaceHost.append(repCard);
         }
 
@@ -890,7 +1056,7 @@ export function mountReviewGame(container, props = {}) {
     text: 'Cancel',
     attrs: { type: 'button' },
   });
-  registerListener(cancelBtn, 'click', () => onBack?.());
+  registerListener(cancelBtn, 'click', requestExit);
   saveRow.append(saveBtn, cancelBtn);
   approvalBox.append(checkboxLabel, saveErr, saveRow);
   inner.append(approvalBox);

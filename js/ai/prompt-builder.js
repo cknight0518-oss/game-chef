@@ -407,12 +407,13 @@ function buildSchemaSection({ subject, capabilities, catalogItems }) {
     '- For `pick` levels, provide **2–3 choices max** (`isCorrect: true` on **exactly 1** choice, unique choice `id`s and values). When displaying a printed word (`"cat"`) or math expression (`"2 + 1"`) on screen, put `promptDisplay` **inside `data`** (`data.promptDisplay`, never at the top level of the item), and set `data.pictureOnly: true` on decoding/picture-match reading items so printed labels never spoil pictures.',
     '- **Balanced numeric choices:** When choices are numbers, vary the right answer across **lowest, middle, and highest** positions roughly equally — never always the middle number.',
     '- **Arithmetic `pick` items:** Whenever `speak` or `data.promptDisplay` shows a sum like `2 + 1` or `5 - 2`, include `data.mathCheck: { "op": "+" | "-", "a": number, "b": number, "answer": number }` matching both the expression and the winning choice.',
-    '- **Spoken letter sounds:** Always write spoken letter sounds as `[sound:s]` tags (for example, `"Listen: [sound:s]. Sun starts with [sound:s]."`). Never write a letter between slashes or stretched fake spellings, even if a cheat sheet shows slash notation.',
+    '- **Spoken letter sounds:** Always write spoken letter sounds as single-letter `[sound:a]` through `[sound:z]` tags (for example, `"Listen: [sound:s]. Sun starts with [sound:s]."`). Only single letters `a`–`z` have clips right now — never use multi-letter tags like `[sound:sh]` or `[sound:igh]`, never write a letter between slashes or stretched fake spellings, and **do not split letter teams / digraphs** (`sh`, `ch`, `th`, `ck`) into separate single-letter tags (e.g., never `[sound:s] [sound:h]` for `"fish"` or `[sound:c] [sound:k]` for `"sock"`; skip sound tags in hints for those words or avoid those letter teams).',
     '- **No walkthroughs:** **Do NOT include a `walkthrough` field** anywhere — the app writes all 2nd-miss walkthroughs itself.',
-    '- **Spoilers & `answerSpoken`:** Keep `hint` free of the answer. When a question intentionally says the right answer aloud (such as `"Tap the word said"`), set `answerSpoken: true` on that item.',
+    '- **Spoilers & `answerSpoken`:** Keep `hint` free of the answer. When a question intentionally says the right answer aloud (such as `"Tap the word said."`), set `answerSpoken: true` on that item.',
     '- **Boss-name consistency:** Each phase `boss` needs `targetRight: 10`, `maxMisses: 3`, and `introLine`, `winLine` (**plays when the child wins**), and `kindLossLine` that all belong to and match **that boss\'s own name**.',
     '- Include a short, warm co-play `tip` on every level, plus all 3 `lesson` steps (`watch`, `together`, `yourTurn`) with matching `item` payloads.',
-    '- **Pictures & backup `emoji`:** Prefer catalog `artKey` values below first; for any extra words not in the catalog, add a backup `emoji` field (rendered in a styled sticker frame). Never substitute word cards for pre-readers.',
+    '- **Pictures & backup `emoji`:** Prefer catalog `artKey` values below first; for any extra words not in the catalog, add a backup `emoji` field (rendered in a styled sticker frame). Never substitute word cards for pre-readers (except for **Heart Words / Star Words** below, which always use written word choices).',
+    '- **Heart Words ("Star Words"):** High-frequency rule-breaker words (`the, was, said, of, from, have, they, what, are, were, there, want`) **always use written word choices** — never `pictureOnly: true`, never pictures, and never emoji. Set `answerSpoken: true`, omit `data.promptDisplay`, and give 2–3 similar written words as `choices` (e.g., `said` / `sand` / `sad`).',
   ];
 
   if (capabilities.shapesEnabled) {
@@ -442,6 +443,7 @@ function buildSchemaSection({ subject, capabilities, catalogItems }) {
     rules.push(
       '',
       '*(For a CVC word-decoding `pick` item, put `promptDisplay` inside `data`: `{ "promptDisplay": "cat", "pictureOnly": true, "choices": [{ "id": "c1", "label": "Cat", "artKey": "cat", "isCorrect": true }, { "id": "c2", "label": "Bat", "artKey": "bat", "isCorrect": false }, { "id": "c3", "label": "Hat", "artKey": "hat", "isCorrect": false }] }`.)*',
+      '*(For a Heart Word / Star Word `pick` item, use written word choices with `answerSpoken: true` and NO `pictureOnly` or `promptDisplay`: `{ "id": "q1", "speak": "Tap the word said.", "answerSpoken": true, "hint": "Look closely at the middle letters.", "why": "You found the Star Word said!", "data": { "choices": [{ "id": "c1", "label": "said", "isCorrect": true }, { "id": "c2", "label": "sand", "isCorrect": false }, { "id": "c3", "label": "sad", "isCorrect": false }] } }`.)*',
     );
   }
 

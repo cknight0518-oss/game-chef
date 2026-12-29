@@ -199,11 +199,48 @@ function createAppAudio() {
   let cheerLastIndex = -1;
   let questionCorrectCount = 0;
 
+  let followUpCancel = null;
+
   function clearFollowUp() {
     if (followUpTimer !== null) {
       clearTimeout(followUpTimer);
       followUpTimer = null;
     }
+    if (followUpCancel) {
+      const cancel = followUpCancel;
+      followUpCancel = null;
+      cancel();
+    }
+  }
+
+  function waitFollowUp(ms, expectedGen) {
+    if (expectedGen !== seqGen) {
+      return Promise.resolve(false);
+    }
+    clearFollowUp();
+    return new Promise((resolve) => {
+      let settled = false;
+      const done = (ok) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        if (followUpTimer !== null) {
+          clearTimeout(followUpTimer);
+          followUpTimer = null;
+        }
+        if (followUpCancel === cancel) {
+          followUpCancel = null;
+        }
+        resolve(ok);
+      };
+      const cancel = () => done(false);
+      followUpCancel = cancel;
+      followUpTimer = setTimeout(() => {
+        followUpTimer = null;
+        done(expectedGen === seqGen);
+      }, ms);
+    });
   }
 
   function invalidateCache() {
@@ -382,12 +419,10 @@ function createAppAudio() {
           return;
         }
         if ((slotKey === 'cheer' || slotKey === 'encourage') && fallbackText) {
-          followUpTimer = setTimeout(() => {
-            followUpTimer = null;
-            if (myGen === seqGen) {
-              player.playPrompt(fallbackText);
-            }
-          }, 220);
+          const ok = await waitFollowUp(220, myGen);
+          if (ok && myGen === seqGen) {
+            await player.playPrompt(fallbackText);
+          }
         }
         return;
       }
@@ -878,6 +913,33 @@ function showReviewGame({ gameJson, existingRecord = null, warnings = [] }) {
         await maybeRequestPersistentStorage();
         showVoiceStudio(record.id);
       },
+      async onSaveDraft({ gameJson: draftJson, existingRecord: prev }) {
+        const profile = getActiveProfile();
+        const nowIso = new Date().toISOString();
+        let savedJson = draftJson;
+        let gameId = prev?.id || draftJson?.id || 'draft-game';
+        if (!prev && state.games.some((g) => g && g.id === gameId)) {
+          gameId = makeUniqueGameId(gameId, state.games);
+          savedJson = { ...draftJson, id: gameId };
+        }
+        const record = {
+          ...(prev || {}),
+          id: gameId,
+          profileId: profile?.id || prev?.profileId || null,
+          gameJson: savedJson,
+          status: 'needs-review',
+          approvedAt: null,
+          approvedHash: null,
+          createdAt: prev?.createdAt || nowIso,
+          updatedAt: nowIso,
+        };
+        await putRecord('games', record);
+        state.games = upsertById(state.games, record);
+        bootNotice = 'Saved as Needs Review (hidden from your child until you approve it).';
+        await safeMarkBackupDirty();
+        await maybeRequestPersistentStorage();
+        showParentHome();
+      },
       onBack: () => showParentHome(),
     }),
   );
@@ -1079,6 +1141,8 @@ function showChildHub(gameRecord) {
       nickname: profile?.nickname || '',
       theme: state.theme,
       assetBase: ASSET_BASE,
+      audio: audioController,
+      parentReads: state.parentReads,
       onPlayLevel(level) {
         if (getRemainingSeconds(state.timerState) <= 0) {
           showTimesUp();

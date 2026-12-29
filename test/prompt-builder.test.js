@@ -378,3 +378,22 @@ test('buildConsultantPrompt includes Gate 1 data.promptDisplay, compact choice f
   assert.ok(readingPrompt.includes(expectedCvcSnippet), 'reading prompt must include exact CVC word-decoding snippet');
   assert.ok(!mathPrompt.includes(expectedCvcSnippet), 'math prompt must not include CVC word-decoding snippet');
 });
+
+test('buildConsultantPrompt enforces single-letter a-z sound tags, warns against splitting letter teams, and includes Star Word written-word guidance (#4, #7)', () => {
+  const docs = loadDocs();
+  const catalog = loadCatalog();
+
+  const readingPrompt = buildConsultantPrompt({ subject: 'reading', capabilities: CAPABILITIES, docs, catalog });
+  const readingSchema = extractSchemaSection(readingPrompt);
+
+  // #4: Single letter a-z only + do not split letter teams like sh/ck
+  assert.match(readingSchema, /single[- ]letter.*\[sound:a\].*\[sound:z\]/i);
+  assert.match(readingSchema, /letter teams|digraphs/i);
+
+  // #7: Heart words / Star Words always use written word choices + example
+  assert.match(readingSchema, /heart words|star words/i);
+  assert.match(readingSchema, /written word choices/i);
+  assert.match(readingSchema, /"Tap the word said\."/i);
+  assert.match(readingSchema, /"answerSpoken":\s*true/i);
+});
+

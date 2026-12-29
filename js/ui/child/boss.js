@@ -7,7 +7,13 @@ import {
 import { createSafeEl, resolveNickname, setSafeText } from '../safe-text.js';
 import { mountCountStage } from './count-stage.js';
 import { mountPickStage } from './pick-stage.js';
-import { applyThemeTokens, createRunInstructionGate, formatDisplayLine, resolveAssetSrc } from './shared.js';
+import {
+  applyThemeTokens,
+  createRunInstructionGate,
+  formatDisplayLine,
+  getPromptBarDisplay,
+  resolveAssetSrc,
+} from './shared.js';
 
 function getRightAnswerText(levelType, item) {
   const data = item && typeof item.data === 'object' ? item.data : {};
@@ -139,19 +145,8 @@ export function mountBossBattle(container, props = {}) {
     text: parentReads ? 'Parent Reads: ON' : 'Parent Reads',
     attrs: { type: 'button', 'aria-pressed': parentReads ? 'true' : 'false' },
   });
-  const onParentReadsClick = () => {
-    parentReads = !parentReads;
-    setSafeText(parentReadsBtn, parentReads ? 'Parent Reads: ON' : 'Parent Reads');
-    parentReadsBtn.setAttribute('aria-pressed', parentReads ? 'true' : 'false');
-    if (parentReads) {
-      audio?.stop?.();
-    }
-    onToggleParentReads?.(parentReads);
-  };
-  parentReadsBtn.addEventListener('click', onParentReadsClick);
-  cleanups.push(() => parentReadsBtn.removeEventListener('click', onParentReadsClick));
-
-  bossBanner.append(bossIdentity, heartsWrap, progressWrap, parentReadsBtn);
+  let currentPromptInfo = { isMasked: false, displayText: '', spokenText: '', peekText: '' };
+  let peekVisible = false;
 
   const promptBar = createSafeEl(doc, 'div', { className: 'gc-prompt-bar' });
   const repeatBtn = createSafeEl(doc, 'button', {
@@ -163,7 +158,51 @@ export function mountBossBattle(container, props = {}) {
     className: 'gc-prompt-text',
     attrs: { 'aria-live': 'polite' },
   });
-  promptBar.append(repeatBtn, promptText);
+  const peekBtn = createSafeEl(doc, 'button', {
+    className: 'gc-btn gc-btn-quiet gc-peek-btn',
+    text: 'Show word',
+    attrs: { type: 'button', hidden: '', 'aria-pressed': 'false' },
+  });
+
+  function syncPromptPeek() {
+    const canPeek = parentReads && currentPromptInfo.isMasked && Boolean(currentPromptInfo.peekText);
+    if (!canPeek) {
+      peekVisible = false;
+      peekBtn.setAttribute('hidden', '');
+      peekBtn.setAttribute('aria-pressed', 'false');
+      setSafeText(peekBtn, 'Show word');
+      setSafeText(promptText, currentPromptInfo.displayText);
+      return;
+    }
+    peekBtn.removeAttribute('hidden');
+    peekBtn.setAttribute('aria-pressed', peekVisible ? 'true' : 'false');
+    setSafeText(peekBtn, peekVisible ? 'Hide word' : 'Show word');
+    setSafeText(promptText, peekVisible ? currentPromptInfo.peekText : currentPromptInfo.displayText);
+  }
+
+  const onPeekClick = () => {
+    peekVisible = !peekVisible;
+    syncPromptPeek();
+  };
+  peekBtn.addEventListener('click', onPeekClick);
+  cleanups.push(() => peekBtn.removeEventListener('click', onPeekClick));
+
+  const onParentReadsClick = () => {
+    parentReads = !parentReads;
+    setSafeText(parentReadsBtn, parentReads ? 'Parent Reads: ON' : 'Parent Reads');
+    parentReadsBtn.setAttribute('aria-pressed', parentReads ? 'true' : 'false');
+    if (parentReads) {
+      audio?.stop?.();
+    }
+    syncPromptPeek();
+    onToggleParentReads?.(parentReads);
+  };
+  parentReadsBtn.addEventListener('click', onParentReadsClick);
+  cleanups.push(() => parentReadsBtn.removeEventListener('click', onParentReadsClick));
+
+  bossBanner.append(bossIdentity, heartsWrap, progressWrap, parentReadsBtn);
+
+  promptBar.append(repeatBtn, promptText, peekBtn);
   headerStack.append(bossBanner, promptBar);
 
   const onRepeat = () => {
@@ -244,7 +283,14 @@ export function mountBossBattle(container, props = {}) {
     const displayLine = formatDisplayLine(rawLine, nickname);
 
     currentSpokenPrompt = rawLine;
-    setSafeText(promptText, displayLine);
+    currentPromptInfo = {
+      isMasked: false,
+      displayText: displayLine,
+      spokenText: resolvedSpoken,
+      peekText: '',
+    };
+    peekVisible = false;
+    syncPromptPeek();
     feedbackStrip.classList.remove('is-encourage', 'is-success');
     feedbackStrip.classList.add(isWin ? 'is-success' : 'is-encourage');
     setSafeText(
@@ -429,7 +475,9 @@ export function mountBossBattle(container, props = {}) {
     }
 
     currentSpokenPrompt = item.speak || level?.promptSpeak || '';
-    setSafeText(promptText, formatDisplayLine(currentSpokenPrompt, nickname));
+    currentPromptInfo = getPromptBarDisplay(item, level?.promptSpeak || '', nickname);
+    peekVisible = false;
+    syncPromptPeek();
     feedbackStrip.classList.remove('is-success', 'is-encourage');
     setSafeText(feedbackText, `${battleState.name} is watching — tap your answer!`);
     nextBtn.setAttribute('hidden', '');
@@ -479,6 +527,7 @@ export function mountBossBattle(container, props = {}) {
 
   function startFreshBattle() {
     audio?.stop?.();
+    instructionGate.reset();
     battleState = createBossBattleState(boss);
     questionLocked = false;
     bossWonNotified = false;
@@ -496,7 +545,14 @@ export function mountBossBattle(container, props = {}) {
     const introSpoken = resolveNickname(introRaw, nickname);
     const introDisplay = formatDisplayLine(introRaw, nickname);
     currentSpokenPrompt = introRaw;
-    setSafeText(promptText, introDisplay);
+    currentPromptInfo = {
+      isMasked: false,
+      displayText: introDisplay,
+      spokenText: introSpoken,
+      peekText: '',
+    };
+    peekVisible = false;
+    syncPromptPeek();
     feedbackStrip.classList.remove('is-success');
     feedbackStrip.classList.add('is-encourage');
     setSafeText(
