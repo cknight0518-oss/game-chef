@@ -1,9 +1,9 @@
 let sharedAudioContext = null;
 
-export const DEFAULT_SOUND_GAP_MS = 320;
-export const DEFAULT_POST_BLEND_GAP_MS = 360;
-export const DEFAULT_POST_SOUND_GAP_MS = 100;
-export const DEFAULT_PRE_SOUND_GAP_MS = 100;
+export const DEFAULT_SOUND_GAP_MS = 500;
+export const DEFAULT_POST_BLEND_GAP_MS = 550;
+export const DEFAULT_POST_SOUND_GAP_MS = 120;
+export const DEFAULT_PRE_SOUND_GAP_MS = 120;
 
 function normalizeGapMs(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;

@@ -130,6 +130,10 @@ test('createAudioPlayer plays TTS and sound clips in order and invokes onNoTts w
 
   const player = createAudioPlayer({
     ctx: fakeCtx,
+    soundGapMs: 0,
+    preSoundGapMs: 0,
+    postBlendGapMs: 0,
+    postSoundGapMs: 0,
     async getClipBuffer(id) {
       events.push(`load:${id}`);
       return { id };
@@ -367,10 +371,10 @@ test('playClipBuffer() and playPrompt() settle cleanly when interrupted mid-Audi
 });
 
 test('default phonics pacing constants match natural preschool blend rhythm', () => {
-  assert.equal(DEFAULT_SOUND_GAP_MS, 320);
-  assert.equal(DEFAULT_POST_BLEND_GAP_MS, 360);
-  assert.equal(DEFAULT_POST_SOUND_GAP_MS, 100);
-  assert.equal(DEFAULT_PRE_SOUND_GAP_MS, 100);
+  assert.equal(DEFAULT_SOUND_GAP_MS, 500);
+  assert.equal(DEFAULT_POST_BLEND_GAP_MS, 550);
+  assert.equal(DEFAULT_POST_SOUND_GAP_MS, 120);
+  assert.equal(DEFAULT_PRE_SOUND_GAP_MS, 120);
 });
 
 test('createAudioPlayer spaces blend sounds and post-blend word naturally with default gaps, and allows explicit 0 overrides', async () => {
@@ -407,9 +411,9 @@ test('createAudioPlayer spaces blend sounds and post-blend word naturally with d
   const suGap = times[1].at - times[0].at;
   const unGap = times[2].at - times[1].at;
   const postBlendGap = times[3].at - times[2].at;
-  assert.ok(suGap >= 290, `Expected s->u gap >= 290ms, got ${suGap}ms`);
-  assert.ok(unGap >= 290, `Expected u->n gap >= 290ms, got ${unGap}ms`);
-  assert.ok(postBlendGap >= 330, `Expected blend->sun gap >= 330ms, got ${postBlendGap}ms`);
+  assert.ok(suGap >= 460, `Expected s->u gap >= 460ms, got ${suGap}ms`);
+  assert.ok(unGap >= 460, `Expected u->n gap >= 460ms, got ${unGap}ms`);
+  assert.ok(postBlendGap >= 510, `Expected blend->sun gap >= 510ms, got ${postBlendGap}ms`);
 
   // Explicit 0ms overrides must be honored instead of falling back to defaults.
   const zeroCtx = createFakeAudioContext();
@@ -461,7 +465,7 @@ test('createAudioPlayer uses shorter pre/post gaps for a single inline sound and
     },
   });
 
-  // Single inline sound: preSoundGapMs (~100) and postSoundGapMs (~100, distinct from postBlendGapMs 360)
+  // Single inline sound: preSoundGapMs (~120) and postSoundGapMs (~120, distinct from postBlendGapMs 550)
   await player.playPrompt('Start with [sound:m] now');
   assert.deepEqual(
     times.map((t) => `${t.kind}:${t.label}`),
@@ -469,8 +473,8 @@ test('createAudioPlayer uses shorter pre/post gaps for a single inline sound and
   );
   const preGap = times[1].at - times[0].at;
   const postGap = times[2].at - times[1].at;
-  assert.ok(preGap >= 80, `Expected preSoundGap >= 80ms, got ${preGap}ms`);
-  assert.ok(postGap >= 80 && postGap < 250, `Expected single postSoundGap in [80, 250)ms, got ${postGap}ms`);
+  assert.ok(preGap >= 95, `Expected preSoundGap >= 95ms, got ${preGap}ms`);
+  assert.ok(postGap >= 95 && postGap < 350, `Expected single postSoundGap in [95, 350)ms, got ${postGap}ms`);
 
   // Punctuation-only TTS token between sounds must NOT reset prevTokenType or add extra gap
   times.length = 0;
@@ -480,7 +484,7 @@ test('createAudioPlayer uses shorter pre/post gaps for a single inline sound and
     ['sound:s', 'sound:u'],
   );
   const betweenGap = times[1].at - times[0].at;
-  assert.ok(betweenGap >= 290, `Expected [sound:s] . [sound:u] to keep soundGapMs >= 290ms, got ${betweenGap}ms`);
+  assert.ok(betweenGap >= 460, `Expected [sound:s] . [sound:u] to keep soundGapMs >= 460ms, got ${betweenGap}ms`);
 
   // Punctuation-only TTS token after blend must NOT wait an extra gap or speak bare punctuation
   times.length = 0;
@@ -492,7 +496,7 @@ test('createAudioPlayer uses shorter pre/post gaps for a single inline sound and
     ['sound:s', 'sound:u', 'sound:n'],
   );
   assert.ok(
-    dotAfterElapsed < 900,
+    dotAfterElapsed < 1400,
     `Expected trailing '.' after blend not to add postBlendGapMs, took ${dotAfterElapsed}ms`,
   );
 });
@@ -583,7 +587,7 @@ test('createAudioPlayer skips gaps and consecutiveSounds count when getClipBuffe
     times.map((t) => `${t.kind}:${t.label}`),
     ['tts:Start', 'tts:now'],
   );
-  assert.ok(elapsedMissing < 70, `Expected no gap for missing sound, took ${elapsedMissing}ms`);
+  assert.ok(elapsedMissing < 110, `Expected no gap for missing sound, took ${elapsedMissing}ms`);
 
   // Missing second sound must not increment consecutiveSounds to trigger postBlendGapMs
   times.length = 0;
@@ -594,9 +598,7 @@ test('createAudioPlayer skips gaps and consecutiveSounds count when getClipBuffe
   );
   const gapAfterSingle = times[1].at - times[0].at;
   assert.ok(
-    gapAfterSingle >= 80 && gapAfterSingle < 250,
+    gapAfterSingle >= 95 && gapAfterSingle < 350,
     `Expected postSoundGapMs (not postBlendGapMs) when 2nd sound is missing, got ${gapAfterSingle}ms`,
   );
 });
-
-

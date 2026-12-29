@@ -343,7 +343,7 @@
             },
             onComplete() {
               state.lessonSeenByLevel[level.id] = true;
-              showPlay(level);
+              showPlay(level, null, { lessonCompletedAloud: !state.parentReads });
             },
             onSkip() {
               state.lessonSeenByLevel[level.id] = true;
@@ -356,7 +356,7 @@
         );
       }
 
-      function showPlay(level, initialItems = null) {
+      function showPlay(level, initialItems = null, extraOpts = {}) {
         const statsMap = getCurrentStatsMap();
         const levelStats = statsMap[level.id] || createInitialLevelStats();
         const boss = getCurrentPhase().boss;
@@ -371,6 +371,7 @@
             assetBase: ASSET_BASE,
             audio,
             parentReads: state.parentReads,
+            lessonCompletedAloud: Boolean(extraOpts.lessonCompletedAloud),
             initialItems,
             onToggleParentReads(nextVal) {
               state.parentReads = nextVal;
