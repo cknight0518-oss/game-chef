@@ -45,7 +45,7 @@
       }
 
       .blend-btn {
-        min-height: var(--tap-min);
+        min-height: 56px;
         padding: 10px 20px;
         border-radius: var(--radius-pill);
         border: 2px solid var(--world-accent);
@@ -155,6 +155,12 @@
         <button id="blend-btn" class="blend-btn" type="button">
           Play Sample Blend: /s/ /u/ /n/ &rarr; sun
         </button>
+        <button id="blend-cat-btn" class="blend-btn" type="button">
+          Play Stop Blend: /c/ /a/ /t/ &rarr; cat
+        </button>
+        <button id="blend-bug-btn" class="blend-btn" type="button">
+          Play Stop Blend: /b/ /u/ /g/ &rarr; bug
+        </button>
         <p id="status" class="status-readout" aria-live="polite">
           Tap any letter below to unlock audio and listen.
         </p>
@@ -178,10 +184,13 @@
       const gridEl = document.getElementById('letter-grid');
       const statusEl = document.getElementById('status');
       const blendBtn = document.getElementById('blend-btn');
+      const blendCatBtn = document.getElementById('blend-cat-btn');
+      const blendBugBtn = document.getElementById('blend-bug-btn');
 
       const bufferCache = new Map();
       const buttonsByLetter = new Map();
       let activeButton = null;
+      let statusClickGen = 0;
 
       function setActiveButton(btn) {
         if (activeButton) {
@@ -246,6 +255,7 @@
         );
 
         btn.addEventListener('click', async () => {
+          const clickGen = ++statusClickGen;
           player.unlock();
           setActiveButton(btn);
           btn.classList.remove('is-error');
@@ -257,7 +267,13 @@
           );
           try {
             const buf = await loadPhonemeBuffer(letter);
+            if (clickGen !== statusClickGen) {
+              return;
+            }
             const played = await player.playClipBuffer(buf);
+            if (clickGen !== statusClickGen) {
+              return;
+            }
             if (!played) {
               setSafeText(statusEl, `Playback stopped or unavailable for /${letter}/.`);
             } else {
@@ -268,6 +284,9 @@
               );
             }
           } catch (err) {
+            if (clickGen !== statusClickGen) {
+              return;
+            }
             btn.classList.add('is-error');
             setSafeText(statusEl, `Error for /${letter}/: ${err.message}`);
           } finally {
@@ -281,13 +300,23 @@
         gridEl.appendChild(btn);
       }
 
-      blendBtn.addEventListener('click', async () => {
-        player.unlock();
-        setActiveButton(null);
-        setSafeText(statusEl, 'Playing blend: /s/ /u/ /n/ → sun');
-        await player.playPrompt('[sound:s] [sound:u] [sound:n] sun');
-        setSafeText(statusEl, 'Finished sample blend: /s/ /u/ /n/ → sun');
-      });
+      function wireBlendButton(btn, label, prompt) {
+        btn.addEventListener('click', async () => {
+          const clickGen = ++statusClickGen;
+          player.unlock();
+          setActiveButton(null);
+          setSafeText(statusEl, `Playing blend: ${label}`);
+          await player.playPrompt(prompt);
+          if (clickGen !== statusClickGen) {
+            return;
+          }
+          setSafeText(statusEl, `Finished blend: ${label}`);
+        });
+      }
+
+      wireBlendButton(blendBtn, '/s/ /u/ /n/ → sun', '[sound:s] [sound:u] [sound:n] sun');
+      wireBlendButton(blendCatBtn, '/c/ /a/ /t/ → cat', '[sound:c] [sound:a] [sound:t] cat');
+      wireBlendButton(blendBugBtn, '/b/ /u/ /g/ → bug', '[sound:b] [sound:u] [sound:g] bug');
     </script>
   </body>
 </html>

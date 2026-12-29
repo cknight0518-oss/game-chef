@@ -1,5 +1,14 @@
 let sharedAudioContext = null;
 
+export const DEFAULT_SOUND_GAP_MS = 320;
+export const DEFAULT_POST_BLEND_GAP_MS = 360;
+export const DEFAULT_POST_SOUND_GAP_MS = 100;
+export const DEFAULT_PRE_SOUND_GAP_MS = 100;
+
+function normalizeGapMs(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
+}
+
 function getSpeechSynthesis() {
   return globalThis.speechSynthesis || globalThis.window?.speechSynthesis || null;
 }
@@ -79,12 +88,61 @@ export async function verifyAudioDecodable(ctx, arrayBuffer) {
 
 export function createAudioPlayer(options = {}) {
   const { getClipBuffer, speakChunk, onNoTts, ctx: injectedCtx } = options;
+  const soundGapMs = normalizeGapMs(options.soundGapMs, DEFAULT_SOUND_GAP_MS);
+  const postBlendGapMs = normalizeGapMs(options.postBlendGapMs, DEFAULT_POST_BLEND_GAP_MS);
+  const postSoundGapMs = normalizeGapMs(options.postSoundGapMs, DEFAULT_POST_SOUND_GAP_MS);
+  const preSoundGapMs = normalizeGapMs(options.preSoundGapMs, DEFAULT_PRE_SOUND_GAP_MS);
 
   let playGen = 0;
   let activeSrc = null;
   let activeSrcFinish = null;
   let activeUtter = null;
+  let activeGapCancel = null;
   let voicesPromise = null;
+
+  function cancelActiveGap() {
+    if (!activeGapCancel) {
+      return;
+    }
+    const cancel = activeGapCancel;
+    activeGapCancel = null;
+    cancel();
+  }
+
+  function waitGapForGen(ms, expectedGen) {
+    if (expectedGen !== playGen) {
+      return Promise.resolve(false);
+    }
+    if (ms <= 0) {
+      return Promise.resolve(true);
+    }
+    cancelActiveGap();
+    return new Promise((resolve) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        if (activeGapCancel === cancel) {
+          activeGapCancel = null;
+        }
+        resolve(expectedGen === playGen);
+      }, ms);
+      const cancel = () => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        clearTimeout(timer);
+        if (activeGapCancel === cancel) {
+          activeGapCancel = null;
+        }
+        resolve(false);
+      };
+      activeGapCancel = cancel;
+    });
+  }
 
   function getContext() {
     return injectedCtx || sharedAudioContext || null;
@@ -294,6 +352,7 @@ export function createAudioPlayer(options = {}) {
 
   async function playClipBuffer(buffer) {
     const gen = ++playGen;
+    cancelActiveGap();
     stopActiveSource();
     if (cancelActiveSpeech()) {
       await delay(50);
@@ -306,6 +365,7 @@ export function createAudioPlayer(options = {}) {
 
   async function playPrompt(text) {
     const gen = ++playGen;
+    cancelActiveGap();
     stopActiveSource();
     const didCancel = cancelActiveSpeech();
     if (didCancel) {
@@ -318,12 +378,24 @@ export function createAudioPlayer(options = {}) {
     const tokens = parsePrompt(text);
     const speak = typeof speakChunk === 'function' ? speakChunk : defaultSpeakChunk;
     let notifiedNoTts = false;
+    let prevTokenType = null;
+    let consecutiveSounds = 0;
 
     for (const tok of tokens) {
       if (gen !== playGen) {
         return;
       }
       if (tok.type === 'tts') {
+        if (!tok.text || !/[a-z0-9]/i.test(tok.text)) {
+          continue;
+        }
+        if (prevTokenType === 'sound') {
+          const gap = consecutiveSounds >= 2 ? postBlendGapMs : postSoundGapMs;
+          const ok = await waitGapForGen(gap, gen);
+          if (!ok || gen !== playGen) {
+            return;
+          }
+        }
         const result = await speak(
           tok.text,
           (utter) => {
@@ -340,18 +412,38 @@ export function createAudioPlayer(options = {}) {
           notifiedNoTts = true;
           onNoTts?.(text);
         }
+        prevTokenType = 'tts';
+        consecutiveSounds = 0;
       } else {
         const buffer = getClipBuffer ? await getClipBuffer(tok.id, getContext()) : null;
-        if (gen !== playGen || !buffer) {
+        if (gen !== playGen) {
+          return;
+        }
+        if (!buffer) {
           continue;
         }
-        await playBufferForGen(buffer, gen);
+        if (prevTokenType === 'sound' || prevTokenType === 'tts') {
+          const gap = prevTokenType === 'sound' ? soundGapMs : preSoundGapMs;
+          const ok = await waitGapForGen(gap, gen);
+          if (!ok || gen !== playGen) {
+            return;
+          }
+        }
+        const played = await playBufferForGen(buffer, gen);
+        if (gen !== playGen) {
+          return;
+        }
+        if (played) {
+          prevTokenType = 'sound';
+          consecutiveSounds += 1;
+        }
       }
     }
   }
 
   function stop() {
     playGen += 1;
+    cancelActiveGap();
     stopActiveSource();
     cancelActiveSpeech();
     activeUtter = null;

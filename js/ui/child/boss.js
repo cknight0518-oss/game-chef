@@ -7,7 +7,7 @@ import {
 import { createSafeEl, resolveNickname, setSafeText } from '../safe-text.js';
 import { mountCountStage } from './count-stage.js';
 import { mountPickStage } from './pick-stage.js';
-import { applyThemeTokens, formatDisplayLine, resolveAssetSrc } from './shared.js';
+import { applyThemeTokens, createRunInstructionGate, formatDisplayLine, resolveAssetSrc } from './shared.js';
 
 function getRightAnswerText(levelType, item) {
   const data = item && typeof item.data === 'object' ? item.data : {};
@@ -66,6 +66,7 @@ export function mountBossBattle(container, props = {}) {
   let deckIndex = 0;
   let seenIds = [];
   const allItems = getEffectiveLevelItems(level, catalog);
+  const instructionGate = createRunInstructionGate(level?.type);
   const cleanups = [];
 
   const shell = createSafeEl(doc, 'section', {
@@ -412,7 +413,7 @@ export function mountBossBattle(container, props = {}) {
     setSafeText(feedbackText, `${battleState.name} is watching — tap your answer!`);
     nextBtn.setAttribute('hidden', '');
 
-    if (!parentReads && currentSpokenPrompt) {
+    if (!parentReads && currentSpokenPrompt && instructionGate.shouldAutoSpeak(currentSpokenPrompt)) {
       audio?.playPrompt?.(resolveNickname(currentSpokenPrompt, nickname));
     }
 

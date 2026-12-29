@@ -12,7 +12,7 @@ import { buildWalkthrough } from '../../engine/walkthrough.js';
 import { createSafeEl, resolveNickname, setSafeText } from '../safe-text.js';
 import { mountCountStage } from './count-stage.js';
 import { mountPickStage } from './pick-stage.js';
-import { applyThemeTokens, formatDisplayLine, resolveAssetSrc } from './shared.js';
+import { applyThemeTokens, createRunInstructionGate, formatDisplayLine, resolveAssetSrc } from './shared.js';
 
 /**
  * C5 — Locked 100dvh Zero-Scroll Practice Question Screen.
@@ -48,6 +48,7 @@ export function mountPlayScreen(container, props = {}) {
   let destroyed = false;
 
   const allItems = getEffectiveLevelItems(level, catalog);
+  const instructionGate = createRunInstructionGate(level?.type);
   let roundItems = [];
   let nextSeenAfterRound = [];
   let questionIndex = 0;
@@ -488,7 +489,7 @@ export function mountPlayScreen(container, props = {}) {
       parentConfirmRow.setAttribute('hidden', '');
     }
 
-    if (!parentReads && currentSpokenPrompt) {
+    if (!parentReads && currentSpokenPrompt && instructionGate.shouldAutoSpeak(currentSpokenPrompt)) {
       audio?.playPrompt?.(resolveNickname(currentSpokenPrompt, nickname));
     }
 

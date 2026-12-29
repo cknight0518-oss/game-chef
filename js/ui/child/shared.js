@@ -21,3 +21,33 @@ export function applyThemeTokens(el, theme) {
 export function formatDisplayLine(text, nickname) {
   return resolveNickname(text, nickname).replace(/\[sound:([^\]]+)\]/gi, '/$1/');
 }
+
+export function createRunInstructionGate(levelType) {
+  let hasSpokenCount = false;
+  const spoken = new Set();
+
+  return {
+    shouldAutoSpeak(promptText) {
+      const normalized = String(promptText ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
+      if (!normalized) {
+        return false;
+      }
+      if (levelType === 'count') {
+        if (hasSpokenCount) {
+          return false;
+        }
+        hasSpokenCount = true;
+        return true;
+      }
+      if (spoken.has(normalized)) {
+        return false;
+      }
+      spoken.add(normalized);
+      return true;
+    },
+    reset() {
+      hasSpokenCount = false;
+      spoken.clear();
+    },
+  };
+}
