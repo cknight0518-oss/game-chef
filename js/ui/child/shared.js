@@ -22,13 +22,48 @@ export function formatDisplayLine(text, nickname) {
   return resolveNickname(text, nickname).replace(/\[sound:([^\]]+)\]/gi, '/$1/');
 }
 
+export function getPromptBarDisplay(item, fallbackPrompt = '', nickname = '') {
+  const rawPrompt = item?.speak || fallbackPrompt || '';
+  const spokenText = resolveNickname(rawPrompt, nickname);
+  const fullDisplay = formatDisplayLine(rawPrompt, nickname);
+  const data = item && typeof item.data === 'object' ? item.data : {};
+  const choices = Array.isArray(data.choices) ? data.choices : [];
+  const hasWrittenChoices =
+    data.pictureOnly !== true &&
+    choices.some(
+      (c) =>
+        c &&
+        typeof c === 'object' &&
+        typeof c.label === 'string' &&
+        c.label.trim().length > 0 &&
+        !c.artKey &&
+        !c.emoji,
+    );
+
+  if (item?.answerSpoken === true && hasWrittenChoices) {
+    return {
+      isMasked: true,
+      displayText: 'Tap the word you hear!',
+      spokenText,
+      peekText: fullDisplay,
+    };
+  }
+
+  return {
+    isMasked: false,
+    displayText: fullDisplay,
+    spokenText,
+    peekText: '',
+  };
+}
+
 function normalizePrompt(promptText) {
   return String(promptText ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
 export function createRunInstructionGate(levelType) {
   let hasSpokenCount = false;
-  const spoken = new Set();
+  let lastSpoken = null;
 
   return {
     shouldAutoSpeak(promptText) {
@@ -43,10 +78,10 @@ export function createRunInstructionGate(levelType) {
         hasSpokenCount = true;
         return true;
       }
-      if (spoken.has(normalized)) {
+      if (lastSpoken === normalized) {
         return false;
       }
-      spoken.add(normalized);
+      lastSpoken = normalized;
       return true;
     },
     markSpoken(promptText) {
@@ -58,13 +93,37 @@ export function createRunInstructionGate(levelType) {
         hasSpokenCount = true;
         return;
       }
-      spoken.add(normalized);
+      lastSpoken = normalized;
     },
     reset() {
       hasSpokenCount = false;
-      spoken.clear();
+      lastSpoken = null;
     },
   };
+}
+
+export function getPostLessonSuppressedPrompt(level, items = []) {
+  if (level?.type === 'count') {
+    return level?.promptSpeak || 'count';
+  }
+  const fallback = level?.promptSpeak || '';
+  const uniquePrompts = new Set();
+  if (Array.isArray(items)) {
+    for (const item of items) {
+      const norm = normalizePrompt(item?.speak || fallback);
+      if (norm) {
+        uniquePrompts.add(norm);
+      }
+    }
+  }
+  if (uniquePrompts.size === 1) {
+    return Array.from(uniquePrompts)[0];
+  }
+  const yourTurnItemSpeak = level?.lesson?.yourTurn?.item?.speak;
+  if (typeof yourTurnItemSpeak === 'string' && yourTurnItemSpeak.trim()) {
+    return yourTurnItemSpeak;
+  }
+  return '';
 }
 
 export function getRepeatedInstructionPrompts(items, fallbackPrompt = '') {
@@ -86,6 +145,100 @@ export function getRepeatedInstructionPrompts(items, fallbackPrompt = '') {
     }
   }
   return repeated;
+}
+
+export function computeReadableStepMs(text, levelType = 'pick') {
+  const clean = String(text ?? '').trim();
+  if (levelType === 'count' && /^\d+$/.test(clean)) {
+    return 700;
+  }
+  return Math.max(1200, Math.min(4500, clean.length * 55));
+}
+
+export async function runWalkthroughSequence({
+  steps = [],
+  levelType = 'pick',
+  parentReads = false,
+  introPromise = null,
+  introGapMs = 260,
+  stepGapMs,
+  isCancelled = () => false,
+  waitFn = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  onStep,
+  speakStep,
+} = {}) {
+  const safeSteps = Array.isArray(steps) ? steps : [];
+  if (safeSteps.length === 0 || isCancelled()) {
+    return;
+  }
+
+  const gapBetweenSteps =
+    typeof stepGapMs === 'number' && Number.isFinite(stepGapMs) && stepGapMs >= 0
+      ? stepGapMs
+      : levelType === 'count'
+        ? 220
+        : 300;
+
+  if (parentReads) {
+    await waitFn(900);
+    if (isCancelled()) {
+      return;
+    }
+  } else if (introPromise) {
+    try {
+      await introPromise;
+    } catch {
+      // Ignore intro playback errors and proceed to walkthrough.
+    }
+    if (isCancelled()) {
+      return;
+    }
+    if (introGapMs > 0) {
+      await waitFn(introGapMs);
+      if (isCancelled()) {
+        return;
+      }
+    }
+  } else if (introGapMs > 0) {
+    await waitFn(introGapMs);
+    if (isCancelled()) {
+      return;
+    }
+  }
+
+  for (let idx = 0; idx < safeSteps.length; idx += 1) {
+    if (isCancelled()) {
+      return;
+    }
+    const step = safeSteps[idx];
+    const isFinal = idx === safeSteps.length - 1;
+    onStep?.(step, idx, isFinal);
+
+    const text = typeof step?.speak === 'string' ? step.speak : '';
+    if (text && !parentReads && typeof speakStep === 'function') {
+      const startedAt = Date.now();
+      try {
+        await speakStep(text, step, idx, isFinal);
+      } catch {
+        // Fall through to readable wait on speech failure.
+      }
+      if (isCancelled()) {
+        return;
+      }
+      if (!isFinal) {
+        const elapsed = Date.now() - startedAt;
+        // If TTS/audio was unavailable and resolved immediately, keep a readable timer.
+        const waitMs =
+          elapsed < 25 ? computeReadableStepMs(text, levelType) : gapBetweenSteps;
+        if (waitMs > 0) {
+          await waitFn(waitMs);
+        }
+      }
+    } else if (!isFinal) {
+      const readableMs = computeReadableStepMs(text, levelType);
+      await waitFn(readableMs);
+    }
+  }
 }
 
 /**

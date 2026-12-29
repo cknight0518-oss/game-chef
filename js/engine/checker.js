@@ -25,8 +25,25 @@ const MODE_LABELS = {
 
 const HTML_TAG_RE = /<\s*\/?\s*[a-z][^>]*>|<\s*script\b/i;
 const UNSAFE_SCHEME_RE = /\b(?:https?:\/\/|javascript:|data:)/i;
-const EVENT_HANDLER_RE = /\bon[a-z]+\s*=/i;
-const SIMPLE_ARITHMETIC_RE = /(\d+)\s*([+\-−])\s*(\d+)/;
+const EVENT_HANDLER_RE =
+  /(?:<\s*[a-z][^>]*\bon[a-z]+\s*=|\bon(?:abort|afterprint|animation\w+|auxclick|before\w+|blur|cancel|canplay\w*|change|click|close|contextmenu|copy|cuechange|cut|dblclick|drag\w*|durationchange|emptied|ended|error|focus\w*|formdata|gotpointercapture|hashchange|input|invalid|key\w+|load\w*|lostpointercapture|message\w*|mouse\w+|offline|online|page\w+|paste|pause|play\w*|pointer\w+|popstate|progress|ratechange|reset|resize|scroll\w*|search|securitypolicyviolation|seek\w+|select\w*|slotchange|stalled|storage|submit|suspend|timeupdate|toggle|touch\w+|transition\w+|unload|volumechange|waiting|wheel)\s*=)/i;
+const SIMPLE_ARITHMETIC_RE = /(\d+)(\s*)([+\-−])(\s*)(\d+)/g;
+const SOUND_TAG_RE = /\[sound:([^\]]*)\]/gi;
+const SINGLE_LETTER_SOUND_RE = /^[a-z]$/i;
+const HEART_WORDS = new Set([
+  'the',
+  'was',
+  'said',
+  'of',
+  'from',
+  'have',
+  'they',
+  'what',
+  'are',
+  'were',
+  'there',
+  'want',
+]);
 const SELF_INTRO_RE =
   /\b(?:[Ii]['’]?[Mm]|[Ii]\s+[Aa][Mm]|[Mm][Yy]\s+[Nn][Aa][Mm][Ee]\s+[Ii][Ss])\s+([A-Z][a-zA-Z0-9'-]*(?:\s+[A-Z][a-zA-Z0-9'-]*)*)/g;
 
@@ -344,6 +361,37 @@ function scanUnsafeStrings(value, path, addError) {
   }
 }
 
+function scanSoundTags(value, path, capabilities, addError) {
+  if (typeof value === 'string') {
+    const allowDigraphs = Boolean(capabilities?.digraphsEnabled);
+    SOUND_TAG_RE.lastIndex = 0;
+    let match;
+    while ((match = SOUND_TAG_RE.exec(value)) !== null) {
+      const raw = String(match[1] ?? '').trim();
+      const valid = SINGLE_LETTER_SOUND_RE.test(raw) || (allowDigraphs && /^(?:sh|ch|th)$/i.test(raw));
+      if (!valid) {
+        addError(
+          'UNSUPPORTED_IN_BUILD',
+          path,
+          `Sound tag '[sound:${raw}]' isn't available yet — only single letter sounds a through z work right now.`,
+        );
+      }
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      scanSoundTags(value[i], `${path}[${i}]`, capabilities, addError);
+    }
+    return;
+  }
+  if (isPlainObject(value)) {
+    for (const [key, child] of Object.entries(value)) {
+      scanSoundTags(child, `${path}.${key}`, capabilities, addError);
+    }
+  }
+}
+
 function isValidShape(shape) {
   return isPlainObject(shape) && typeof shape.kind === 'string' && VALID_SHAPE_KINDS.has(shape.kind);
 }
@@ -377,19 +425,28 @@ function parseSimpleArithmetic(text) {
   if (typeof text !== 'string') {
     return null;
   }
-  const match = stripSoundTags(text).match(SIMPLE_ARITHMETIC_RE);
-  if (!match) {
-    return null;
+  const clean = stripSoundTags(text);
+  SIMPLE_ARITHMETIC_RE.lastIndex = 0;
+  let match;
+  while ((match = SIMPLE_ARITHMETIC_RE.exec(clean)) !== null) {
+    const a = Number(match[1]);
+    const leftSpace = match[2];
+    const opChar = match[3];
+    const rightSpace = match[4];
+    const b = Number(match[5]);
+    const op = opChar === '+' ? '+' : '-';
+    // Ignore unspaced ascending number ranges like "1-10" or "Count 3-5".
+    if (opChar === '-' && !leftSpace && !rightSpace && a < b) {
+      continue;
+    }
+    return {
+      a,
+      op,
+      b,
+      expected: op === '+' ? a + b : a - b,
+    };
   }
-  const a = Number(match[1]);
-  const op = match[2] === '+' ? '+' : '-';
-  const b = Number(match[3]);
-  return {
-    a,
-    op,
-    b,
-    expected: op === '+' ? a + b : a - b,
-  };
+  return null;
 }
 
 function parseChoiceNumber(choice) {
@@ -554,8 +611,9 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
     warnings.push({ code, path, message });
   };
 
-  // 1. Recursive plain-text safety scan across the entire game.
+  // 1. Recursive plain-text safety scan and sound-tag check across the entire game.
   scanUnsafeStrings(game, '$', addError);
+  scanSoundTags(game, '$', capabilities, addError);
 
   // 1b. Hoist any stray top-level promptDisplay into item.data.promptDisplay before validation.
   hoistPromptDisplayFields(game);
@@ -858,11 +916,222 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
           );
         }
 
+        const validatePickData = (item, data, iPath, itemLabel, { isLesson = false } = {}) => {
+          if (!Array.isArray(data.choices) || data.choices.length < 2 || data.choices.length > 3) {
+            addError(
+              'WRONG_CHOICE_COUNT',
+              `${iPath}.data.choices`,
+              "Keep choices to 2 or 3 per question so young kids aren't overwhelmed.",
+            );
+          }
+
+          const seenChoiceIds = new Set();
+          const seenChoiceIdentities = new Set();
+          const correctChoices = [];
+
+          if (Array.isArray(data.choices)) {
+            data.choices.forEach((choice, cIdx) => {
+              const cPath = `${iPath}.data.choices[${cIdx}]`;
+              if (!isPlainObject(choice)) {
+                addError('MISSING_REQUIRED', cPath, `Choice ${cIdx + 1} in question '${itemLabel}' must be an object.`);
+                return;
+              }
+              if (!nonEmptyString(choice.id)) {
+                addError('MISSING_REQUIRED', `${cPath}.id`, `Choice ${cIdx + 1} in question '${itemLabel}' is missing an id.`);
+              } else if (seenChoiceIds.has(choice.id)) {
+                addError('DUPLICATE_ID', `${cPath}.id`, `Two choices share the same ID ('${choice.id}'). Each needs its own name.`);
+              } else {
+                seenChoiceIds.add(choice.id);
+              }
+
+              checkVisualEntry(choice, cPath, {
+                requirePicture: data.pictureOnly === true,
+                contextLabel: itemLabel,
+              });
+
+              const identity = getChoiceIdentity(choice);
+              if (identity) {
+                if (seenChoiceIdentities.has(identity)) {
+                  addError(
+                    'DUPLICATE_CHOICES',
+                    cPath,
+                    `Question '${itemLabel}' has a duplicate choice ('${choice.label || choice.artKey || choice.emoji}').`,
+                  );
+                } else {
+                  seenChoiceIdentities.add(identity);
+                }
+              }
+
+              if (choice.isCorrect === true) {
+                correctChoices.push(choice);
+              }
+            });
+
+            if (data.choices.length >= 2 && data.choices.length <= 3 && correctChoices.length !== 1) {
+              addError(
+                'WRONG_CHOICE_COUNT',
+                `${iPath}.data.choices`,
+                `Question '${itemLabel}' needs exactly 1 right answer.`,
+              );
+            }
+          }
+
+          // #7: Heart words ("Star Words") cannot use pictureOnly picture choices.
+          const normDisplay = nonEmptyString(data.promptDisplay) ? normalizeText(data.promptDisplay) : '';
+          if (data.pictureOnly === true && normDisplay && HEART_WORDS.has(normDisplay)) {
+            addError(
+              'HEART_WORD_PICTURE',
+              `${iPath}.data.promptDisplay`,
+              `Heart word '${data.promptDisplay.trim()}' cannot use pictureOnly picture choices. Use written word choices instead (set answerSpoken: true, omit promptDisplay and pictureOnly, and list 2–3 similar words as choices).`,
+            );
+          } else if (!isLesson && data.pictureOnly === true && correctChoices.length === 1) {
+            const rightChoice = correctChoices[0];
+            const rightVisual = resolveVisual(rightChoice, catalogItems);
+            if (rightVisual.kind === 'image' && normDisplay) {
+              const keyNorm = normalizeText(rightChoice.artKey || '');
+              const entry = catalogItems[rightChoice.artKey?.trim?.() || ''];
+              const catLabelNorm =
+                entry && typeof entry === 'object' && nonEmptyString(entry.label)
+                  ? normalizeText(entry.label)
+                  : '';
+              const matchesWord =
+                normDisplay === keyNorm ||
+                normDisplay === catLabelNorm ||
+                normDisplay === `${keyNorm}s` ||
+                `${normDisplay}s` === keyNorm ||
+                (catLabelNorm && (normDisplay === `${catLabelNorm}s` || `${normDisplay}s` === catLabelNorm));
+              if (!matchesWord) {
+                addWarning(
+                  'PICTURE_MISMATCH',
+                  `${iPath}.data.choices`,
+                  `Question '${itemLabel}' shows '${data.promptDisplay.trim()}' but the right picture is '${rightChoice.artKey}' — double-check that the picture matches (ok if this is a rhyming question).`,
+                );
+              }
+            } else if (rightVisual.kind === 'emoji') {
+              addWarning(
+                'EMOJI_PICTURE_CHECK',
+                `${iPath}.data.choices`,
+                `Question '${itemLabel}' uses an emoji (${rightChoice.emoji}) as the right picture — double-check that your child will recognize what word it stands for.`,
+              );
+            }
+          }
+
+          const textExpressions = [
+            parseSimpleArithmetic(data.promptDisplay),
+            parseSimpleArithmetic(item.speak),
+          ].filter(Boolean);
+
+          if (data.mathCheck !== undefined && data.mathCheck !== null) {
+            const mc = data.mathCheck;
+            const validMc =
+              isPlainObject(mc) &&
+              (mc.op === '+' || mc.op === '-') &&
+              Number.isInteger(mc.a) &&
+              Number.isInteger(mc.b) &&
+              Number.isInteger(mc.answer);
+
+            if (!validMc) {
+              addError(
+                'BAD_MATH',
+                `${iPath}.data.mathCheck`,
+                `Question '${itemLabel}' has an invalid mathCheck object.`,
+              );
+            } else {
+              const expected = mc.op === '+' ? mc.a + mc.b : mc.a - mc.b;
+              if (mc.answer !== expected) {
+                addError(
+                  'BAD_MATH',
+                  `${iPath}.data.mathCheck`,
+                  `The sum says ${mc.a} ${mc.op} ${mc.b}, which is ${expected}, not ${mc.answer}.`,
+                );
+              }
+              if (correctChoices.length === 1) {
+                const rightNum = parseChoiceNumber(correctChoices[0]);
+                if (rightNum !== null && rightNum !== mc.answer) {
+                  addError(
+                    'BAD_MATH',
+                    `${iPath}.data.choices`,
+                    `The right choice says ${rightNum}, which does not match mathCheck answer ${mc.answer}.`,
+                  );
+                }
+              }
+              for (const expr of textExpressions) {
+                if (expr.op !== mc.op || expr.a !== mc.a || expr.b !== mc.b) {
+                  addError(
+                    'BAD_MATH',
+                    `${iPath}.data.mathCheck`,
+                    `The question says ${expr.a} ${expr.op} ${expr.b}, which does not match mathCheck (${mc.a} ${mc.op} ${mc.b}).`,
+                  );
+                }
+              }
+            }
+          } else if (textExpressions.length > 0) {
+            const expr = textExpressions[0];
+            addError(
+              'BAD_MATH',
+              `${iPath}.data.mathCheck`,
+              `Arithmetic question '${expr.a} ${expr.op} ${expr.b}' needs a mathCheck object so the checker can verify the answer.`,
+            );
+          }
+        };
+
+        const validateCountData = (data, iPath, itemLabel) => {
+          const validTarget = Number.isInteger(data.targetCount) && data.targetCount >= 1 && data.targetCount <= 20;
+          if (!validTarget) {
+            addError(
+              'BAD_MATH',
+              `${iPath}.data.targetCount`,
+              `Count question '${itemLabel}' needs a whole-number target between 1 and 20.`,
+            );
+          }
+
+          if (!Array.isArray(data.choices) || data.choices.length < 2 || data.choices.length > 3) {
+            addError(
+              'WRONG_CHOICE_COUNT',
+              `${iPath}.data.choices`,
+              "Keep choices to 2 or 3 per question so young kids aren't overwhelmed.",
+            );
+          } else {
+            const seenNums = new Set();
+            data.choices.forEach((choiceVal, cIdx) => {
+              if (!Number.isInteger(choiceVal) || choiceVal < 1 || choiceVal > 20) {
+                addError(
+                  'BAD_MATH',
+                  `${iPath}.data.choices[${cIdx}]`,
+                  'Count choices must be whole numbers between 1 and 20.',
+                );
+              } else if (seenNums.has(choiceVal)) {
+                addError(
+                  'DUPLICATE_CHOICES',
+                  `${iPath}.data.choices[${cIdx}]`,
+                  `Question '${itemLabel}' has the answer '${choiceVal}' twice.`,
+                );
+              } else {
+                seenNums.add(choiceVal);
+              }
+            });
+
+            if (validTarget && !data.choices.includes(data.targetCount)) {
+              addError(
+                'BAD_MATH',
+                `${iPath}.data.choices`,
+                `Count question '${itemLabel}' target ${data.targetCount} is missing from its choices.`,
+              );
+            }
+          }
+
+          checkVisualEntry(data, `${iPath}.data`, {
+            requirePicture: true,
+            contextLabel: itemLabel,
+          });
+        };
+
         if (!isPlainObject(level.lesson)) {
           addError('MISSING_REQUIRED', `${lPath}.lesson`, `Level '${levelLabel}' is missing its 3-step lesson.`);
         } else {
           for (const step of ['watch', 'together', 'yourTurn']) {
             const stepObj = level.lesson[step];
+            const stepItemPath = `${lPath}.lesson.${step}.item`;
             if (!isPlainObject(stepObj) || !nonEmptyString(stepObj.speak)) {
               addError(
                 'MISSING_REQUIRED',
@@ -870,8 +1139,46 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
                 `Level '${levelLabel}' is missing its lesson '${step}' spoken line.`,
               );
             }
-            if (isPlainObject(stepObj) && stepObj.item !== undefined) {
-              checkLessonItemShapes(stepObj.item, `${lPath}.lesson.${step}.item`, capabilities, addError);
+            if (!isPlainObject(stepObj)) {
+              continue;
+            }
+            const needsLessonItem =
+              (step === 'together' || step === 'yourTurn') &&
+              (level.type === 'pick' || level.type === 'count');
+            if (stepObj.item === undefined || stepObj.item === null) {
+              if (needsLessonItem) {
+                addError(
+                  'MISSING_REQUIRED',
+                  stepItemPath,
+                  `Level '${levelLabel}' lesson step '${step}' needs a playable item.`,
+                );
+              }
+              continue;
+            }
+            if (!isPlainObject(stepObj.item)) {
+              addError(
+                'MISSING_REQUIRED',
+                stepItemPath,
+                `Level '${levelLabel}' lesson step '${step}' item must be an object.`,
+              );
+              continue;
+            }
+            if (level.type === 'pick' || level.type === 'count') {
+              if (!isPlainObject(stepObj.item.data)) {
+                addError(
+                  'MISSING_REQUIRED',
+                  `${stepItemPath}.data`,
+                  `Level '${levelLabel}' lesson step '${step}' item is missing its data object.`,
+                );
+              } else if (level.type === 'pick') {
+                validatePickData(stepObj.item, stepObj.item.data, stepItemPath, `lesson.${step}`, {
+                  isLesson: true,
+                });
+              } else {
+                validateCountData(stepObj.item.data, stepItemPath, `lesson.${step}`);
+              }
+            } else {
+              checkLessonItemShapes(stepObj.item, stepItemPath, capabilities, addError);
             }
           }
         }
@@ -1023,171 +1330,9 @@ export function checkGame(input, { capabilities = CAPABILITIES, catalog = {} } =
           const data = item.data;
 
           if (level.type === 'pick') {
-            if (!Array.isArray(data.choices) || data.choices.length < 2 || data.choices.length > 3) {
-              addError(
-                'WRONG_CHOICE_COUNT',
-                `${iPath}.data.choices`,
-                'Keep choices to 2 or 3 per question so young kids aren\'t overwhelmed.',
-              );
-            }
-
-            const seenChoiceIds = new Set();
-            const seenChoiceIdentities = new Set();
-            const correctChoices = [];
-
-            if (Array.isArray(data.choices)) {
-              data.choices.forEach((choice, cIdx) => {
-                const cPath = `${iPath}.data.choices[${cIdx}]`;
-                if (!isPlainObject(choice)) {
-                  addError('MISSING_REQUIRED', cPath, `Choice ${cIdx + 1} in question '${itemLabel}' must be an object.`);
-                  return;
-                }
-                if (!nonEmptyString(choice.id)) {
-                  addError('MISSING_REQUIRED', `${cPath}.id`, `Choice ${cIdx + 1} in question '${itemLabel}' is missing an id.`);
-                } else if (seenChoiceIds.has(choice.id)) {
-                  addError('DUPLICATE_ID', `${cPath}.id`, `Two choices share the same ID ('${choice.id}'). Each needs its own name.`);
-                } else {
-                  seenChoiceIds.add(choice.id);
-                }
-
-                checkVisualEntry(choice, cPath, {
-                  requirePicture: data.pictureOnly === true,
-                  contextLabel: itemLabel,
-                });
-
-                const identity = getChoiceIdentity(choice);
-                if (identity) {
-                  if (seenChoiceIdentities.has(identity)) {
-                    addError(
-                      'DUPLICATE_CHOICES',
-                      cPath,
-                      `Question '${itemLabel}' has a duplicate choice ('${choice.label || choice.artKey || choice.emoji}').`,
-                    );
-                  } else {
-                    seenChoiceIdentities.add(identity);
-                  }
-                }
-
-                if (choice.isCorrect === true) {
-                  correctChoices.push(choice);
-                }
-              });
-
-              if (data.choices.length >= 2 && data.choices.length <= 3 && correctChoices.length !== 1) {
-                addError(
-                  'WRONG_CHOICE_COUNT',
-                  `${iPath}.data.choices`,
-                  `Question '${itemLabel}' needs exactly 1 right answer.`,
-                );
-              }
-            }
-
-            const textExpressions = [
-              parseSimpleArithmetic(data.promptDisplay),
-              parseSimpleArithmetic(item.speak),
-            ].filter(Boolean);
-
-            if (data.mathCheck !== undefined && data.mathCheck !== null) {
-              const mc = data.mathCheck;
-              const validMc =
-                isPlainObject(mc) &&
-                (mc.op === '+' || mc.op === '-') &&
-                Number.isInteger(mc.a) &&
-                Number.isInteger(mc.b) &&
-                Number.isInteger(mc.answer);
-
-              if (!validMc) {
-                addError(
-                  'BAD_MATH',
-                  `${iPath}.data.mathCheck`,
-                  `Question '${itemLabel}' has an invalid mathCheck object.`,
-                );
-              } else {
-                const expected = mc.op === '+' ? mc.a + mc.b : mc.a - mc.b;
-                if (mc.answer !== expected) {
-                  addError(
-                    'BAD_MATH',
-                    `${iPath}.data.mathCheck`,
-                    `The sum says ${mc.a} ${mc.op} ${mc.b}, which is ${expected}, not ${mc.answer}.`,
-                  );
-                }
-                if (correctChoices.length === 1) {
-                  const rightNum = parseChoiceNumber(correctChoices[0]);
-                  if (rightNum !== null && rightNum !== mc.answer) {
-                    addError(
-                      'BAD_MATH',
-                      `${iPath}.data.choices`,
-                      `The right choice says ${rightNum}, which does not match mathCheck answer ${mc.answer}.`,
-                    );
-                  }
-                }
-                for (const expr of textExpressions) {
-                  if (expr.op !== mc.op || expr.a !== mc.a || expr.b !== mc.b) {
-                    addError(
-                      'BAD_MATH',
-                      `${iPath}.data.mathCheck`,
-                      `The question says ${expr.a} ${expr.op} ${expr.b}, which does not match mathCheck (${mc.a} ${mc.op} ${mc.b}).`,
-                    );
-                  }
-                }
-              }
-            } else if (textExpressions.length > 0) {
-              const expr = textExpressions[0];
-              addError(
-                'BAD_MATH',
-                `${iPath}.data.mathCheck`,
-                `Arithmetic question '${expr.a} ${expr.op} ${expr.b}' needs a mathCheck object so the checker can verify the answer.`,
-              );
-            }
+            validatePickData(item, data, iPath, itemLabel, { isLesson: false });
           } else if (level.type === 'count') {
-            const validTarget = Number.isInteger(data.targetCount) && data.targetCount >= 1 && data.targetCount <= 20;
-            if (!validTarget) {
-              addError(
-                'BAD_MATH',
-                `${iPath}.data.targetCount`,
-                `Count question '${itemLabel}' needs a whole-number target between 1 and 20.`,
-              );
-            }
-
-            if (!Array.isArray(data.choices) || data.choices.length < 2 || data.choices.length > 3) {
-              addError(
-                'WRONG_CHOICE_COUNT',
-                `${iPath}.data.choices`,
-                'Keep choices to 2 or 3 per question so young kids aren\'t overwhelmed.',
-              );
-            } else {
-              const seenNums = new Set();
-              data.choices.forEach((choiceVal, cIdx) => {
-                if (!Number.isInteger(choiceVal) || choiceVal < 1 || choiceVal > 20) {
-                  addError(
-                    'BAD_MATH',
-                    `${iPath}.data.choices[${cIdx}]`,
-                    `Count choices must be whole numbers between 1 and 20.`,
-                  );
-                } else if (seenNums.has(choiceVal)) {
-                  addError(
-                    'DUPLICATE_CHOICES',
-                    `${iPath}.data.choices[${cIdx}]`,
-                    `Question '${itemLabel}' has the answer '${choiceVal}' twice.`,
-                  );
-                } else {
-                  seenNums.add(choiceVal);
-                }
-              });
-
-              if (validTarget && !data.choices.includes(data.targetCount)) {
-                addError(
-                  'BAD_MATH',
-                  `${iPath}.data.choices`,
-                  `Count question '${itemLabel}' target ${data.targetCount} is missing from its choices.`,
-                );
-              }
-            }
-
-            checkVisualEntry(data, `${iPath}.data`, {
-              requirePicture: true,
-              contextLabel: itemLabel,
-            });
+            validateCountData(data, iPath, itemLabel);
           } else if (level.type === 'give') {
             const validTarget = Number.isInteger(data.targetCount) && data.targetCount >= 1 && data.targetCount <= 20;
             if (!validTarget) {
@@ -1550,3 +1695,76 @@ export function computeContentHash(gameJson) {
   }
   return hash.toString(16).padStart(16, '0');
 }
+
+export function mergeReplacementItems(
+  draftGame,
+  rawPasteText,
+  { capabilities = CAPABILITIES, catalog = {} } = {},
+) {
+  const extracted = extractJsonFromText(rawPasteText);
+  if (!extracted.ok) {
+    return {
+      ok: false,
+      game: null,
+      addedCount: 0,
+      errors: [extracted.error],
+      warnings: [],
+    };
+  }
+  const incoming = extracted.data?.items;
+  if (!Array.isArray(incoming) || incoming.length === 0) {
+    return {
+      ok: false,
+      game: null,
+      addedCount: 0,
+      errors: [
+        {
+          code: 'MISSING_REQUIRED',
+          path: '$.items',
+          message:
+            'Paste a JSON block with `{ "items": [ ... ] }` containing at least one new question.',
+        },
+      ],
+      warnings: [],
+    };
+  }
+
+  const candidate = deepClone(draftGame);
+  const level = candidate?.phases?.[0]?.levels?.[0];
+  if (!isPlainObject(level) || !Array.isArray(level.items)) {
+    return {
+      ok: false,
+      game: null,
+      addedCount: 0,
+      errors: [
+        {
+          code: 'MISSING_REQUIRED',
+          path: '$.phases[0].levels[0].items',
+          message: 'This level does not have an editable items list.',
+        },
+      ],
+      warnings: [],
+    };
+  }
+
+  level.items.push(...deepClone(incoming));
+  const checked = checkGame(candidate, { capabilities, catalog });
+  if (!checked.ok || !checked.game) {
+    return {
+      ok: false,
+      game: null,
+      addedCount: 0,
+      errors: checked.errors,
+      warnings: checked.warnings,
+    };
+  }
+
+  return {
+    ok: true,
+    game: checked.game,
+    addedCount: incoming.length,
+    errors: [],
+    warnings: checked.warnings,
+  };
+}
+

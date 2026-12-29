@@ -10,6 +10,7 @@ import {
   checkGame,
   formatFixMessage,
   computeContentHash,
+  mergeReplacementItems,
 } from '../js/engine/checker.js';
 
 const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,11 +18,78 @@ const CATALOG = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'assets', 'catalo
 
 const ALL_ART_KEYS = Object.keys(CATALOG.items);
 
-function makeLesson(speakPrefix = 'Listen closely') {
+function makeLesson(speakPrefix = 'Listen closely', type = 'pick') {
+  if (type === 'count') {
+    return {
+      watch: {
+        speak: `${speakPrefix}: watch first.`,
+        item: {
+          id: 'lesson-watch',
+          speak: 'How many eggs do you see?',
+          data: { artKey: 'egg', targetCount: 2, layout: 'scattered', choices: [1, 2, 3] },
+        },
+      },
+      together: {
+        speak: `${speakPrefix}: try together.`,
+        item: {
+          id: 'lesson-together',
+          speak: 'How many leaves do you see?',
+          data: { artKey: 'leaf', targetCount: 3, layout: 'scattered', choices: [2, 3, 4] },
+        },
+      },
+      yourTurn: {
+        speak: `${speakPrefix}: your turn.`,
+        item: {
+          id: 'lesson-turn',
+          speak: 'How many berries do you see?',
+          data: { artKey: 'berry', targetCount: 4, layout: 'scattered', choices: [3, 4, 5] },
+        },
+      },
+    };
+  }
   return {
-    watch: { speak: `${speakPrefix}: watch first.` },
-    together: { speak: `${speakPrefix}: try together.` },
-    yourTurn: { speak: `${speakPrefix}: your turn.` },
+    watch: {
+      speak: `${speakPrefix}: watch first.`,
+      item: {
+        id: 'lesson-watch',
+        speak: `${speakPrefix}: watch first.`,
+        data: {
+          pictureOnly: true,
+          choices: [
+            { id: 'lw1', artKey: 'sun', label: 'Sun', isCorrect: true },
+            { id: 'lw2', artKey: 'mug', label: 'Mug', isCorrect: false },
+          ],
+        },
+      },
+    },
+    together: {
+      speak: `${speakPrefix}: try together.`,
+      item: {
+        id: 'lesson-together',
+        speak: `${speakPrefix}: try together.`,
+        data: {
+          pictureOnly: true,
+          choices: [
+            { id: 'lt1', artKey: 'cat', label: 'Cat', isCorrect: true },
+            { id: 'lt2', artKey: 'hat', label: 'Hat', isCorrect: false },
+          ],
+        },
+      },
+    },
+    yourTurn: {
+      speak: `${speakPrefix}: your turn.`,
+      item: {
+        id: 'lesson-turn',
+        speak: `${speakPrefix}: your turn.`,
+        data: {
+          pictureOnly: true,
+          choices: [
+            { id: 'ly1', artKey: 'bug', label: 'Bug', isCorrect: true },
+            { id: 'ly2', artKey: 'bus', label: 'Bus', isCorrect: false },
+          ],
+        },
+      },
+    },
   };
 }
 
@@ -121,7 +189,7 @@ function makeValidCountGenerateGame(generateOverrides = {}) {
             title: 'Count Eggs and Leaves',
             type: 'count',
             tip: 'Touch each item once as you count aloud.',
-            lesson: makeLesson('Counting'),
+            lesson: makeLesson('Counting', 'count'),
             generate: {
               from: 3,
               to: 10,
@@ -302,9 +370,9 @@ test('checkGame silently strips walkthrough fields without blocking or mutating 
   level.walkthrough = 'AI level walkthrough';
   level.items[0].walkthrough = 'AI item walkthrough';
   level.items[0].data.walkthrough = 'AI item.data walkthrough';
-  level.lesson.watch.item = { artKey: 'sun', walkthrough: 'AI watch item walkthrough' };
-  level.lesson.together.item = { artKey: 'moon', walkthrough: 'AI together item walkthrough' };
-  level.lesson.yourTurn.item = { artKey: 'star', walkthrough: 'AI yourTurn item walkthrough' };
+  level.lesson.watch.item.walkthrough = 'AI watch item walkthrough';
+  level.lesson.together.item.walkthrough = 'AI together item walkthrough';
+  level.lesson.yourTurn.item.walkthrough = 'AI yourTurn item walkthrough';
 
   const result = checkGame(game, { capabilities: CAPABILITIES, catalog: CATALOG });
   assert.equal(result.ok, true);
@@ -1159,19 +1227,37 @@ test('checkGame hoists top-level item.promptDisplay on items and lesson steps wi
     id: 'lesson-watch',
     speak: 'Read the word!',
     promptDisplay: 'sun',
-    data: { pictureOnly: true, choices: [{ id: 'w1', artKey: 'sun', label: 'Sun', isCorrect: true }] },
+    data: {
+      pictureOnly: true,
+      choices: [
+        { id: 'w1', artKey: 'sun', label: 'Sun', isCorrect: true },
+        { id: 'w2', artKey: 'mug', label: 'Mug', isCorrect: false },
+      ],
+    },
   };
   level.lesson.together.item = {
     id: 'lesson-together',
     speak: 'Read together!',
     promptDisplay: 'map',
-    data: { pictureOnly: true, choices: [{ id: 't1', artKey: 'map', label: 'Map', isCorrect: true }] },
+    data: {
+      pictureOnly: true,
+      choices: [
+        { id: 't1', artKey: 'map', label: 'Map', isCorrect: true },
+        { id: 't2', artKey: 'mop', label: 'Mop', isCorrect: false },
+      ],
+    },
   };
   level.lesson.yourTurn.item = {
     id: 'lesson-turn',
     speak: 'Your turn!',
     promptDisplay: 'fox',
-    data: { pictureOnly: true, choices: [{ id: 'y1', artKey: 'fox', label: 'Fox', isCorrect: true }] },
+    data: {
+      pictureOnly: true,
+      choices: [
+        { id: 'y1', artKey: 'fox', label: 'Fox', isCorrect: true },
+        { id: 'y2', artKey: 'fan', label: 'Fan', isCorrect: false },
+      ],
+    },
   };
 
   const result = checkGame(game, { capabilities: CAPABILITIES, catalog: CATALOG });
@@ -1310,3 +1396,322 @@ test('pick item signatures include data.promptDisplay so distinct sums stay uniq
   assert.ok(tooFew, 'expected TOO_FEW_ITEMS when matching promptDisplay collides');
   assert.match(tooFew.message, /\b14\b/);
 });
+
+test('Checker blocks broken lesson items (#3): missing item on together/yourTurn, no right answer, missing picture, bad count', () => {
+  // Missing together.item
+  const gNoTogether = makeValidPickGame();
+  delete gNoTogether.phases[0].levels[0].lesson.together.item;
+  const r1 = checkGame(gNoTogether, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(r1.ok, false);
+  assert.ok(
+    r1.errors.some((e) => e.code === 'MISSING_REQUIRED' && e.path.includes('lesson.together.item')),
+    `expected MISSING_REQUIRED on lesson.together.item, got ${JSON.stringify(r1.errors)}`,
+  );
+
+  // Missing yourTurn.item
+  const gNoTurn = makeValidPickGame();
+  delete gNoTurn.phases[0].levels[0].lesson.yourTurn.item;
+  const rTurn = checkGame(gNoTurn, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(rTurn.ok, false);
+  assert.ok(
+    rTurn.errors.some((e) => e.code === 'MISSING_REQUIRED' && e.path.includes('lesson.yourTurn.item')),
+  );
+
+  // Together item with no right answer
+  const gNoRight = makeValidPickGame();
+  gNoRight.phases[0].levels[0].lesson.together.item.data.choices.forEach((c) => {
+    c.isCorrect = false;
+  });
+  const r2 = checkGame(gNoRight, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(r2.ok, false);
+  assert.ok(
+    r2.errors.some((e) => e.code === 'WRONG_CHOICE_COUNT' && e.path.includes('lesson.together.item')),
+  );
+
+  // Lesson picture not in catalog and no emoji
+  const gBadPic = makeValidPickGame();
+  gBadPic.phases[0].levels[0].lesson.watch.item.data.choices[0].artKey = 'nonexistent-picture';
+  delete gBadPic.phases[0].levels[0].lesson.watch.item.data.choices[0].emoji;
+  const r3 = checkGame(gBadPic, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(r3.ok, false);
+  assert.ok(
+    r3.errors.some((e) => e.code === 'MISSING_PICTURE' && e.path.includes('lesson.watch.item')),
+  );
+
+  // Count lesson with invalid targetCount not in choices
+  const gBadCount = makeValidCountGenerateGame();
+  gBadCount.phases[0].levels[0].lesson.together.item.data.targetCount = 9;
+  const r4 = checkGame(gBadCount, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(r4.ok, false);
+  assert.ok(
+    r4.errors.some((e) => e.code === 'BAD_MATH' && e.path.includes('lesson.together.item')),
+  );
+
+  // Both sample fixtures still pass cleanly
+  const sampleReading = JSON.parse(
+    fs.readFileSync(path.join(ROOT_DIR, 'test', 'fixtures', 'sample-jungle-reading.json'), 'utf8'),
+  );
+  const sampleMath = JSON.parse(
+    fs.readFileSync(path.join(ROOT_DIR, 'test', 'fixtures', 'sample-jungle-math-count.json'), 'utf8'),
+  );
+  assert.equal(checkGame(sampleReading, { capabilities: CAPABILITIES, catalog: CATALOG }).ok, true);
+  assert.equal(checkGame(sampleMath, { capabilities: CAPABILITIES, catalog: CATALOG }).ok, true);
+});
+
+test('Checker blocks unsupported [sound:...] tags outside single letters a-z (#4)', () => {
+  const gSh = makeValidPickGame();
+  gSh.phases[0].levels[0].items[0].speak = 'Ship starts with [sound:sh]!';
+  const rSh = checkGame(gSh, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(rSh.ok, false);
+  assert.ok(
+    rSh.errors.some(
+      (e) =>
+        e.code === 'UNSUPPORTED_IN_BUILD' &&
+        e.path.includes('items[0].speak') &&
+        /single letter/i.test(e.message),
+    ),
+    `expected unsupported sound tag error for [sound:sh], got ${JSON.stringify(rSh.errors)}`,
+  );
+
+  const gIgh = makeValidPickGame();
+  gIgh.phases[0].levels[0].lesson.watch.speak = 'Listen to [sound:igh].';
+  const rIgh = checkGame(gIgh, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(rIgh.ok, false);
+  assert.ok(
+    rIgh.errors.some((e) => e.code === 'UNSUPPORTED_IN_BUILD' && e.path.includes('lesson.watch.speak')),
+  );
+
+  // Single letter [sound:s] passes
+  const gOk = makeValidPickGame();
+  gOk.phases[0].levels[0].items[0].speak = 'Which picture starts with [sound:s]?';
+  assert.equal(checkGame(gOk, { capabilities: CAPABILITIES, catalog: CATALOG }).ok, true);
+});
+
+test('Checker blocks heart words with pictureOnly and warns on picture mismatch or emoji answer (#7)', () => {
+  // Heart word ("was", "the") in promptDisplay with pictureOnly: true -> blocked
+  const gHeart = makeValidPickGame();
+  gHeart.phases[0].levels[0].items[0] = {
+    id: 'q14',
+    speak: 'Read this Star Word and tap the matching picture!',
+    hint: 'Remember this Star Word!',
+    why: 'That word is the!',
+    data: {
+      promptDisplay: 'the',
+      pictureOnly: true,
+      choices: [
+        { id: 'c1', label: 'Sun', artKey: 'sun', isCorrect: true },
+        { id: 'c2', label: 'Bug', artKey: 'bug', isCorrect: false },
+        { id: 'c3', label: 'Map', artKey: 'map', isCorrect: false },
+      ],
+    },
+  };
+  gHeart.phases[0].levels[0].items[1] = {
+    id: 'q17',
+    speak: 'Read this Star Word and tap the matching picture!',
+    hint: 'Remember this Star Word!',
+    why: 'That word is was!',
+    data: {
+      promptDisplay: 'was',
+      pictureOnly: true,
+      choices: [
+        { id: 'c1', label: 'Dino', artKey: 'dino', isCorrect: true },
+        { id: 'c2', label: 'Leaf', artKey: 'leaf', isCorrect: false },
+        { id: 'c3', label: 'Bed', artKey: 'bed', isCorrect: false },
+      ],
+    },
+  };
+  const rHeart = checkGame(gHeart, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(rHeart.ok, false);
+  assert.ok(rHeart.errors.some((e) => e.code === 'HEART_WORD_PICTURE' && e.path.includes('items[0]')));
+  assert.ok(rHeart.errors.some((e) => e.code === 'HEART_WORD_PICTURE' && e.path.includes('items[1]')));
+
+  // Word-choice heart word game passes with 0 errors and 0 warnings
+  const gWordChoice = makeValidPickGame();
+  const starTriples = [
+    ['the', 'they', 'then'],
+    ['was', 'saw', 'way'],
+    ['said', 'sand', 'sad'],
+    ['of', 'off', 'on'],
+    ['from', 'frog', 'for'],
+    ['have', 'hat', 'has'],
+    ['they', 'the', 'them'],
+    ['what', 'when', 'that'],
+    ['are', 'art', 'arm'],
+    ['were', 'where', 'we'],
+    ['there', 'three', 'here'],
+    ['want', 'went', 'wait'],
+    ['you', 'your', 'yes'],
+    ['one', 'on', 'once'],
+    ['come', 'some', 'cone'],
+  ];
+  gWordChoice.phases[0].levels[0].items = starTriples.map(([word, d1, d2], i) => ({
+    id: `sw-${i + 1}`,
+    speak: `Tap the word ${word}.`,
+    answerSpoken: true,
+    hint: 'Check first and last letters closely.',
+    why: `You found ${word}!`,
+    data: {
+      choices: [
+        { id: `sw-${i + 1}-a`, label: word, isCorrect: true },
+        { id: `sw-${i + 1}-b`, label: d1, isCorrect: false },
+        { id: `sw-${i + 1}-c`, label: d2, isCorrect: false },
+      ],
+    },
+  }));
+  const rWord = checkGame(gWordChoice, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(rWord.ok, true, `expected word-choice Star Word game to pass, got ${JSON.stringify(rWord.errors)}`);
+  assert.equal(rWord.warnings.length, 0, `expected 0 warnings, got ${JSON.stringify(rWord.warnings)}`);
+
+  // Mismatched catalog picture on pictureOnly ("sun" -> dog) triggers PICTURE_MISMATCH warning (not error)
+  const gMismatch = makeValidPickGame();
+  gMismatch.phases[0].levels[0].items[0] = {
+    id: 'q-mismatch',
+    speak: 'Sound out this word and tap the matching picture!',
+    hint: 'Start with [sound:s].',
+    why: 'That is sun!',
+    data: {
+      promptDisplay: 'sun',
+      pictureOnly: true,
+      choices: [
+        { id: 'c1', label: 'Dog', artKey: 'dog', isCorrect: true },
+        { id: 'c2', label: 'Cat', artKey: 'cat', isCorrect: false },
+      ],
+    },
+  };
+  const rMismatch = checkGame(gMismatch, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(rMismatch.ok, true);
+  assert.ok(
+    rMismatch.warnings.some((w) => w.code === 'PICTURE_MISMATCH' && w.path.includes('items[0]')),
+    `expected PICTURE_MISMATCH warning, got ${JSON.stringify(rMismatch.warnings)}`,
+  );
+
+  // Emoji right answer on pictureOnly triggers EMOJI_PICTURE_CHECK warning (not error)
+  const gEmoji = makeValidPickGame();
+  gEmoji.phases[0].levels[0].items[0] = {
+    id: 'q-emoji',
+    speak: 'Sound out this word and tap the matching picture!',
+    hint: 'Listen to the first sound.',
+    why: 'You got it!',
+    data: {
+      promptDisplay: 'think',
+      pictureOnly: true,
+      choices: [
+        { id: 'c1', label: 'Think', emoji: '🤔', isCorrect: true },
+        { id: 'c2', label: 'Cat', artKey: 'cat', isCorrect: false },
+      ],
+    },
+  };
+  const rEmoji = checkGame(gEmoji, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(rEmoji.ok, true);
+  assert.ok(
+    rEmoji.warnings.some((w) => w.code === 'EMOJI_PICTURE_CHECK' && w.path.includes('items[0]')),
+    `expected EMOJI_PICTURE_CHECK warning, got ${JSON.stringify(rEmoji.warnings)}`,
+  );
+});
+
+test('Checker allows harmless text like "One = 1!" and "Count 1-10" while still blocking real onclick= and 5 - 2 (#8)', () => {
+  const gSafe = makeValidPickGame();
+  gSafe.phases[0].levels[0].title = 'Count 1-10';
+  gSafe.phases[0].levels[0].items[0].speak = 'Count 1-10 and find the match!';
+  gSafe.phases[0].levels[0].items[0].why = 'One = 1! Nice thinking!';
+  const rSafe = checkGame(gSafe, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(rSafe.ok, true, `expected harmless text to pass, got ${JSON.stringify(rSafe.errors)}`);
+
+  // Real event handlers still blocked
+  const gClick = makeValidPickGame();
+  gClick.phases[0].levels[0].items[0].why = 'onclick=alert(1)';
+  const rClick = checkGame(gClick, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(rClick.ok, false);
+  assert.ok(rClick.errors.some((e) => e.code === 'UNSAFE_CONTENT'));
+
+  // Real subtraction still requires mathCheck
+  const gSub = makeValidPickGame();
+  gSub.phases[0].levels[0].items[0].speak = 'What is 5 - 2?';
+  const rSub = checkGame(gSub, { capabilities: CAPABILITIES, catalog: CATALOG });
+  assert.equal(rSub.ok, false);
+  assert.ok(rSub.errors.some((e) => e.code === 'BAD_MATH'));
+});
+
+test('mergeReplacementItems extracts fenced { items } JSON, merges into draft, validates whole game, and rejects bad payloads (#5)', () => {
+  const baseGame = makeValidPickGame();
+  const fencedPaste = [
+    'Here are 2 replacement questions:',
+    '```json',
+    JSON.stringify({
+      items: [
+        {
+          id: 'rep-1',
+          speak: 'Which picture starts with [sound:s]?',
+          hint: 'Listen to the first sound.',
+          why: 'Sun starts with [sound:s]!',
+          data: {
+            pictureOnly: true,
+            choices: [
+              { id: 'r1-a', label: 'Sun', artKey: 'sun', isCorrect: true },
+              { id: 'r1-b', label: 'Cat', artKey: 'cat', isCorrect: false },
+            ],
+          },
+        },
+        {
+          id: 'rep-2',
+          speak: 'Which picture starts with [sound:m]?',
+          hint: 'Listen to the first sound.',
+          why: 'Mug starts with [sound:m]!',
+          data: {
+            pictureOnly: true,
+            choices: [
+              { id: 'r2-a', label: 'Mug', artKey: 'mug', isCorrect: true },
+              { id: 'r2-b', label: 'Fox', artKey: 'fox', isCorrect: false },
+            ],
+          },
+        },
+      ],
+    }),
+    '```',
+  ].join('\n');
+
+  const merged = mergeReplacementItems(baseGame, fencedPaste, {
+    capabilities: CAPABILITIES,
+    catalog: CATALOG,
+  });
+  assert.equal(merged.ok, true, `expected merge to succeed, got ${JSON.stringify(merged.errors)}`);
+  assert.equal(merged.addedCount, 2);
+  assert.equal(merged.game.phases[0].levels[0].items.length, 17);
+  // Does not mutate caller's baseGame
+  assert.equal(baseGame.phases[0].levels[0].items.length, 15);
+
+  // Missing items array fails cleanly
+  const badShape = mergeReplacementItems(baseGame, '{"wrong": []}', {
+    capabilities: CAPABILITIES,
+    catalog: CATALOG,
+  });
+  assert.equal(badShape.ok, false);
+  assert.ok(badShape.errors.length > 0);
+
+  // Duplicate ID against existing game fails Checker cleanly
+  const dupPaste = JSON.stringify({
+    items: [
+      {
+        id: 'q-1',
+        speak: 'Duplicate id item',
+        hint: 'Look closely.',
+        why: 'Because.',
+        data: {
+          pictureOnly: true,
+          choices: [
+            { id: 'd1', label: 'Sun', artKey: 'sun', isCorrect: true },
+            { id: 'd2', label: 'Cat', artKey: 'cat', isCorrect: false },
+          ],
+        },
+      },
+    ],
+  });
+  const dupRes = mergeReplacementItems(baseGame, dupPaste, {
+    capabilities: CAPABILITIES,
+    catalog: CATALOG,
+  });
+  assert.equal(dupRes.ok, false);
+  assert.ok(dupRes.errors.some((e) => e.code === 'DUPLICATE_ID'));
+});
+
+
