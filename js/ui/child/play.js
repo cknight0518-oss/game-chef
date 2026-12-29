@@ -12,7 +12,13 @@ import { buildWalkthrough } from '../../engine/walkthrough.js';
 import { createSafeEl, resolveNickname, setSafeText } from '../safe-text.js';
 import { mountCountStage } from './count-stage.js';
 import { mountPickStage } from './pick-stage.js';
-import { applyThemeTokens, createRunInstructionGate, formatDisplayLine, resolveAssetSrc } from './shared.js';
+import {
+  applyThemeTokens,
+  createRunInstructionGate,
+  formatDisplayLine,
+  getRepeatedInstructionPrompts,
+  resolveAssetSrc,
+} from './shared.js';
 
 /**
  * C5 — Locked 100dvh Zero-Scroll Practice Question Screen.
@@ -27,6 +33,7 @@ export function mountPlayScreen(container, props = {}) {
     assetBase = './',
     audio,
     parentReads: initialParentReads = false,
+    lessonCompletedAloud = false,
     roundLength = ROUND_LENGTH,
     initialItems = null,
     onToggleParentReads,
@@ -49,6 +56,15 @@ export function mountPlayScreen(container, props = {}) {
 
   const allItems = getEffectiveLevelItems(level, catalog);
   const instructionGate = createRunInstructionGate(level?.type);
+  if (lessonCompletedAloud) {
+    if (level?.type === 'count') {
+      instructionGate.markSpoken(level?.promptSpeak || 'count');
+    } else {
+      for (const repeated of getRepeatedInstructionPrompts(allItems, level?.promptSpeak || '')) {
+        instructionGate.markSpoken(repeated);
+      }
+    }
+  }
   let roundItems = [];
   let nextSeenAfterRound = [];
   let questionIndex = 0;

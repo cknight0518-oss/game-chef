@@ -45,7 +45,7 @@
       }
 
       .blend-btn {
-        min-height: 56px;
+        min-height: var(--tap-min);
         padding: 10px 20px;
         border-radius: var(--radius-pill);
         border: 2px solid var(--world-accent);
@@ -290,7 +290,7 @@
             btn.classList.add('is-error');
             setSafeText(statusEl, `Error for /${letter}/: ${err.message}`);
           } finally {
-            if (activeButton === btn) {
+            if (clickGen === statusClickGen && activeButton === btn) {
               setActiveButton(null);
             }
           }
