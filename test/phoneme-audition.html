@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Game Chef — Phoneme Audition (Dev Only)</title>
+    <link rel="stylesheet" href="../css/tokens.css" />
+    <style>
+      .audition-page {
+        max-width: 780px;
+        margin: 0 auto;
+        padding: 20px 16px 36px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .audition-header {
+        background: var(--world-surface);
+        border: 2px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        padding: 16px 20px;
+        box-shadow: var(--shadow-card);
+      }
+
+      .audition-header h1 {
+        margin: 0 0 6px;
+        font-size: 1.45rem;
+      }
+
+      .audition-header p {
+        margin: 0;
+        color: var(--color-ink-muted);
+        font-size: 0.96rem;
+      }
+
+      .audition-controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .blend-btn {
+        min-height: var(--tap-min);
+        padding: 10px 20px;
+        border-radius: var(--radius-pill);
+        border: 2px solid var(--world-accent);
+        background: var(--world-accent);
+        color: var(--color-on-accent);
+        font-size: 1.05rem;
+        font-weight: 800;
+        cursor: pointer;
+        box-shadow: var(--shadow-card);
+      }
+
+      .status-readout {
+        flex: 1 1 240px;
+        margin: 0;
+        padding: 10px 14px;
+        border-radius: var(--radius-sm);
+        background: var(--world-surface);
+        border: 2px solid var(--color-border);
+        color: var(--world-ink);
+        font-size: 0.95rem;
+        font-weight: 700;
+      }
+
+      .legend {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        font-size: 0.9rem;
+        color: var(--color-ink-muted);
+      }
+
+      .legend-swatch {
+        display: inline-block;
+        width: 18px;
+        height: 18px;
+        border-radius: 6px;
+        background: var(--color-encourage-bg);
+        border: 2px solid var(--color-encourage-border);
+      }
+
+      .letter-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+        gap: 12px;
+      }
+
+      .letter-btn {
+        min-width: 56px;
+        min-height: 76px;
+        padding: 8px 6px;
+        border-radius: var(--radius-md);
+        border: 2px solid var(--color-border-strong);
+        background: var(--world-surface);
+        color: var(--world-ink);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        cursor: pointer;
+        box-shadow: var(--shadow-card);
+        transition: transform 0.08s ease;
+      }
+
+      .letter-btn:active {
+        transform: scale(0.96);
+      }
+
+      .letter-btn.is-stop {
+        background: var(--color-encourage-bg);
+        border-color: var(--color-encourage-border);
+      }
+
+      .letter-btn.is-playing {
+        border-color: var(--color-focus);
+        box-shadow: 0 0 0 3px rgba(29, 91, 140, 0.28);
+      }
+
+      .letter-btn.is-error {
+        border-color: var(--color-heart);
+      }
+
+      .letter-glyph {
+        font-size: 1.7rem;
+        font-weight: 800;
+        line-height: 1;
+      }
+
+      .letter-note {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--color-ink-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="audition-page">
+      <header class="audition-header">
+        <h1>Shipped Letter Sounds (a–z)</h1>
+        <p>
+          Dev listening check for all 26 offline clips (mono 44.1 kHz, 64 kbps CBR MP3).
+          Pay extra attention to highlighted stop sounds (b, d, p, t, k, g): listen for zero &ldquo;uh&rdquo;!
+        </p>
+      </header>
+
+      <section class="audition-controls" aria-label="Audition controls">
+        <button id="blend-btn" class="blend-btn" type="button">
+          Play Sample Blend: /s/ /u/ /n/ &rarr; sun
+        </button>
+        <p id="status" class="status-readout" aria-live="polite">
+          Tap any letter below to unlock audio and listen.
+        </p>
+      </section>
+
+      <div class="legend">
+        <span class="legend-swatch" aria-hidden="true"></span>
+        <span>Stop sounds (b, d, p, t, k, g) &mdash; Listen for zero &ldquo;uh&rdquo;!</span>
+      </div>
+
+      <section id="letter-grid" class="letter-grid" aria-label="26 letter sounds"></section>
+    </main>
+
+    <script type="module">
+      import { createAudioPlayer } from '../js/audio/player.js';
+      import { createSafeEl, setSafeText } from '../js/ui/safe-text.js';
+
+      const STOP_LETTERS = new Set(['b', 'd', 'p', 't', 'k', 'g']);
+      const LETTERS = Array.from({ length: 26 }, (_, i) => String.fromCharCode(97 + i));
+
+      const gridEl = document.getElementById('letter-grid');
+      const statusEl = document.getElementById('status');
+      const blendBtn = document.getElementById('blend-btn');
+
+      const bufferCache = new Map();
+      const buttonsByLetter = new Map();
+      let activeButton = null;
+
+      function setActiveButton(btn) {
+        if (activeButton) {
+          activeButton.classList.remove('is-playing');
+        }
+        activeButton = btn || null;
+        if (activeButton) {
+          activeButton.classList.add('is-playing');
+        }
+      }
+
+      async function loadPhonemeBuffer(key) {
+        const cleanKey = String(key || '').trim().toLowerCase();
+        if (bufferCache.has(cleanKey)) {
+          return bufferCache.get(cleanKey);
+        }
+        const ctx = player.unlock();
+        if (!ctx) {
+          throw new Error('Web Audio API is not available in this browser.');
+        }
+        const response = await fetch(`../assets/audio/phonemes/${cleanKey}.mp3`);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} loading ${cleanKey}.mp3`);
+        }
+        const arrayBuffer = await response.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+        bufferCache.set(cleanKey, decoded);
+        return decoded;
+      }
+
+      const player = createAudioPlayer({
+        async getClipBuffer(id) {
+          try {
+            return await loadPhonemeBuffer(id);
+          } catch (err) {
+            setSafeText(statusEl, `Error loading /${id}/: ${err.message}`);
+            return null;
+          }
+        },
+        onNoTts() {
+          setSafeText(statusEl, 'No local device voice found — playing offline phoneme clips only.');
+        },
+      });
+
+      for (const letter of LETTERS) {
+        const isStop = STOP_LETTERS.has(letter);
+        const btn = createSafeEl(document, 'button', {
+          className: isStop ? 'letter-btn is-stop' : 'letter-btn',
+          attrs: {
+            type: 'button',
+            'aria-label': isStop
+              ? `Play letter sound ${letter}. Stop sound: listen for zero uh.`
+              : `Play letter sound ${letter}`,
+          },
+        });
+        btn.appendChild(createSafeEl(document, 'span', { className: 'letter-glyph', text: letter }));
+        btn.appendChild(
+          createSafeEl(document, 'span', {
+            className: 'letter-note',
+            text: isStop ? "no 'uh'!" : `/${letter}/`,
+          }),
+        );
+
+        btn.addEventListener('click', async () => {
+          player.unlock();
+          setActiveButton(btn);
+          btn.classList.remove('is-error');
+          setSafeText(
+            statusEl,
+            isStop
+              ? `Playing /${letter}/ — Listen for zero 'uh'!`
+              : `Playing /${letter}/...`,
+          );
+          try {
+            const buf = await loadPhonemeBuffer(letter);
+            const played = await player.playClipBuffer(buf);
+            if (!played) {
+              setSafeText(statusEl, `Playback stopped or unavailable for /${letter}/.`);
+            } else {
+              setSafeText(
+                statusEl,
+                `Loaded & played /${letter}/ (${Math.round(buf.duration * 1000)} ms).` +
+                  (isStop ? " Listen for zero 'uh'!" : ''),
+              );
+            }
+          } catch (err) {
+            btn.classList.add('is-error');
+            setSafeText(statusEl, `Error for /${letter}/: ${err.message}`);
+          } finally {
+            if (activeButton === btn) {
+              setActiveButton(null);
+            }
+          }
+        });
+
+        buttonsByLetter.set(letter, btn);
+        gridEl.appendChild(btn);
+      }
+
+      blendBtn.addEventListener('click', async () => {
+        player.unlock();
+        setActiveButton(null);
+        setSafeText(statusEl, 'Playing blend: /s/ /u/ /n/ → sun');
+        await player.playPrompt('[sound:s] [sound:u] [sound:n] sun');
+        setSafeText(statusEl, 'Finished sample blend: /s/ /u/ /n/ → sun');
+      });
+    </script>
+  </body>
+</html>

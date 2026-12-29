@@ -139,10 +139,11 @@
         <button id="jump-20-btn" type="button" class="is-alt">Jump to 20-Item Count</button>
         <button id="reset-btn" type="button" class="is-alt">Reset</button>
       </div>
-      <p id="audio-log" class="dev-audio-log">Audio ready — temporary browser TTS fallback until Task 10's 26 offline pure-phoneme MP3 clips (and parent recordings) land.</p>
+      <p id="audio-log" class="dev-audio-log">Audio ready — offline phoneme clips (a–z) via Web Audio + local browser voice for words.</p>
     </aside>
 
     <script type="module">
+      import { createAudioPlayer } from '../js/audio/player.js';
       import { expandGeneratedItems } from '../js/engine/generator.js';
       import { createInitialLevelStats } from '../js/engine/mastery.js';
       import { setSafeText } from '../js/ui/safe-text.js';
@@ -152,35 +153,6 @@
       import { mountPlayScreen } from '../js/ui/child/play.js';
 
       const ASSET_BASE = '../';
-
-      const PHONEME_HINTS = {
-        a: 'ah',
-        b: 'buh',
-        c: 'kuh',
-        d: 'duh',
-        e: 'eh',
-        f: 'fuh',
-        g: 'guh',
-        h: 'huh',
-        i: 'ih',
-        j: 'juh',
-        k: 'kuh',
-        l: 'luh',
-        m: 'muh',
-        n: 'nuh',
-        o: 'aw',
-        p: 'puh',
-        q: 'kwuh',
-        r: 'ruh',
-        s: 'suh',
-        t: 'tuh',
-        u: 'uh',
-        v: 'vuh',
-        w: 'wuh',
-        x: 'eks',
-        y: 'yuh',
-        z: 'zuh',
-      };
 
       const appEl = document.getElementById('app');
       const devToggleBtn = document.getElementById('dev-toggle');
@@ -192,62 +164,94 @@
       const resetBtn = document.getElementById('reset-btn');
       const audioLogEl = document.getElementById('audio-log');
 
-      function formatForSpeech(text) {
-        const re = /\[sound:([^\]]+)\]|\/([a-z]{1,2})\//gi;
-        return String(text || '').replace(re, (_, bracketKey, slashKey) => {
-          const key = String(bracketKey || slashKey || '').trim().toLowerCase();
-          return PHONEME_HINTS[key] || key;
-        });
+      function formatForLog(text) {
+        return String(text || '').replace(
+          /\[sound:\s*([a-z]{1,2})\s*\]/gi,
+          (_, key) => `/${String(key).toLowerCase()}/`,
+        );
       }
 
       function createPreviewAudio() {
         let cheerIndex = 0;
+        const bufferCache = new Map();
+        const inflightCache = new Map();
 
-        const speak = (text) => {
-          if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-            return;
-          }
-          try {
-            window.speechSynthesis.cancel();
-            const clean = formatForSpeech(text);
-            if (!clean.trim()) {
-              return;
+        const player = createAudioPlayer({
+          async getClipBuffer(id) {
+            const key = String(id || '').trim().toLowerCase();
+            if (!key) {
+              return null;
             }
-            const utterance = new SpeechSynthesisUtterance(clean);
-            utterance.rate = 0.92;
-            utterance.pitch = 1.05;
-            window.speechSynthesis.speak(utterance);
-          } catch {
-            // Silent graceful fallback if browser blocks speechSynthesis
-          }
+            if (bufferCache.has(key)) {
+              return bufferCache.get(key);
+            }
+            if (inflightCache.has(key)) {
+              return inflightCache.get(key);
+            }
+            const loadPromise = (async () => {
+              const ctx = player.unlock();
+              if (!ctx || typeof ctx.decodeAudioData !== 'function') {
+                return null;
+              }
+              try {
+                const res = await fetch(`${ASSET_BASE}assets/audio/phonemes/${key}.mp3`);
+                if (!res.ok) {
+                  return null;
+                }
+                const arrayBuffer = await res.arrayBuffer();
+                if (!arrayBuffer || arrayBuffer.byteLength === 0) {
+                  return null;
+                }
+                const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+                bufferCache.set(key, decoded);
+                return decoded;
+              } catch {
+                bufferCache.set(key, null);
+                return null;
+              } finally {
+                inflightCache.delete(key);
+              }
+            })();
+            inflightCache.set(key, loadPromise);
+            return loadPromise;
+          },
+          onNoTts(rawText) {
+            setSafeText(
+              audioLogEl,
+              `Audio [phonemes only — no local voice]: ${formatForLog(rawText)}`,
+            );
+          },
+        });
+
+        document.addEventListener(
+          'pointerdown',
+          () => {
+            player.unlock();
+          },
+          { passive: true, once: true },
+        );
+
+        const playLine = (label, rawText) => {
+          player.unlock();
+          const text = String(rawText ?? '');
+          setSafeText(audioLogEl, `Audio [${label}]: ${formatForLog(text)}`);
+          void player.playPrompt(text);
         };
 
         return {
           playPrompt(text) {
-            setSafeText(audioLogEl, `Audio [prompt]: ${formatForSpeech(text)}`);
-            speak(text);
+            playLine('prompt', text);
           },
           playEveryday(slotKey, fallbackText) {
             const slotLabel =
               slotKey === 'cheer' ? `cheer:${cheerIndex++ % 3}` : String(slotKey || 'everyday');
-            setSafeText(audioLogEl, `Audio [${slotLabel}]: ${formatForSpeech(fallbackText)}`);
-            speak(fallbackText);
+            playLine(slotLabel, fallbackText);
           },
           playBoss(bossId, lineKind, fallbackText) {
-            setSafeText(
-              audioLogEl,
-              `Audio [boss:${bossId}:${lineKind}]: ${formatForSpeech(fallbackText)}`,
-            );
-            speak(fallbackText);
+            playLine(`boss:${bossId}:${lineKind}`, fallbackText);
           },
           stop() {
-            if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-              try {
-                window.speechSynthesis.cancel();
-              } catch {
-                // Ignore
-              }
-            }
+            player.stop();
           },
         };
       }
