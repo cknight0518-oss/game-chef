@@ -1086,7 +1086,7 @@ textarea {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
   gap: 14px;
-  align-content: center;
+  align-content: safe center;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1263,17 +1263,18 @@ textarea {
 .gc-caption-banner {
   position: fixed;
   left: 50%;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 84px);
   transform: translateX(-50%);
   max-width: min(92vw, 600px);
-  padding: 10px 16px;
+  padding: 8px 14px;
   border-radius: var(--radius-md);
   background-color: var(--world-ink);
   color: #ffffff;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 700;
   line-height: 1.35;
   text-align: center;
   box-shadow: var(--shadow-lift);
+  pointer-events: none;
   z-index: 1000;
 }
