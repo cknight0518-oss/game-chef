@@ -573,16 +573,24 @@ export function mountSettings(container, props = {}) {
       }
       saveProfileBtn.disabled = true;
       try {
+        const nextDailyLimit = clampDailyLimit(limitDraft);
         const nextProfile = {
           ...(currentProfile || {}),
           nickname: trimmed,
           roughAgeBand: profileDraft.roughAgeBand,
           avatarKey: profileDraft.avatarKey,
           scrubWords: parseScrubWords(profileDraft.scrubWordsText),
-          dailyLimitMinutes: clampDailyLimit(limitDraft),
+          dailyLimitMinutes: nextDailyLimit,
         };
         await onSaveProfile?.(nextProfile);
         currentProfile = nextProfile;
+        limitDraft = nextDailyLimit;
+        limitInput.value = String(nextDailyLimit);
+        currentTimer = createTimerState({
+          ...currentTimer,
+          dailyLimitMinutes: nextDailyLimit,
+        });
+        setSafeText(remTextEl, formatRemainingText(getRemainingSeconds(currentTimer)));
         profileDraft.nickname = trimmed;
         profileDraft.scrubWordsText = nextProfile.scrubWords.join(', ');
         showInlineMessage(profileMsg, 'Child profile saved.');
@@ -811,12 +819,13 @@ export function mountSettings(container, props = {}) {
       }),
     );
     const lastBackupRow = createSafeEl(doc, 'div', { className: 'gc-settings-kv' });
+    const lastBackupValueEl = createSafeEl(doc, 'span', {
+      className: 'gc-muted-copy',
+      text: formatBackupDate(currentSettings?.lastBackupAt),
+    });
     lastBackupRow.append(
       createSafeEl(doc, 'span', { className: 'gc-label', text: 'Last backup saved' }),
-      createSafeEl(doc, 'span', {
-        className: 'gc-muted-copy',
-        text: formatBackupDate(currentSettings?.lastBackupAt),
-      }),
+      lastBackupValueEl,
     );
     storageCard.append(statusRow, lastBackupRow);
     inner.append(storageCard);
@@ -897,16 +906,23 @@ export function mountSettings(container, props = {}) {
           hasUnsavedBackupChanges: false,
           lastBackupAt: nowIso,
         };
-        try {
-          const updated = await markBackupClean(nowIso);
-          if (updated) {
-            cleanedSettings = updated;
+        if (typeof onSaveSettings === 'function') {
+          const saved = await onSaveSettings(cleanedSettings, { isBackupCleanSave: true });
+          if (saved && typeof saved === 'object') {
+            cleanedSettings = saved;
           }
-        } catch {
-          // Non-IDB test contexts still receive onSaveSettings update.
+        } else {
+          try {
+            const updated = await markBackupClean(nowIso);
+            if (updated) {
+              cleanedSettings = updated;
+            }
+          } catch {
+            // Non-IDB test contexts keep local cleanedSettings.
+          }
         }
         currentSettings = cleanedSettings;
-        await onSaveSettings?.(cleanedSettings);
+        setSafeText(lastBackupValueEl, formatBackupDate(currentSettings?.lastBackupAt));
         showInlineMessage(fullMsg, 'Full family backup downloaded!');
       } catch (err) {
         showInlineMessage(fullMsg, err?.message || 'Could not build backup file.', true);
@@ -1212,6 +1228,11 @@ export function mountSettings(container, props = {}) {
             pendingImportPrepared,
             new Set([pendingOverwriteGameId]),
           );
+        } catch (err) {
+          importErrors = [err?.message || 'Could not replace that game right now.'];
+          if (!destroyed) {
+            render();
+          }
         } finally {
           importBusy = false;
         }
@@ -1368,6 +1389,11 @@ export function mountSettings(container, props = {}) {
       });
       confirmInput.value = clearTypedText;
 
+      const clearMsg = createSafeEl(doc, 'p', {
+        className: 'gc-error-text',
+        attrs: { role: 'alert', hidden: '' },
+      });
+
       const eraseBtn = createSafeEl(doc, 'button', {
         className: 'gc-btn gc-danger-btn',
         text: 'Yes, erase everything',
@@ -1384,7 +1410,19 @@ export function mountSettings(container, props = {}) {
           return;
         }
         eraseBtn.disabled = true;
-        await onClearAllData?.();
+        showInlineMessage(clearMsg, '', false);
+        try {
+          await onClearAllData?.();
+        } catch (err) {
+          if (!destroyed) {
+            showInlineMessage(
+              clearMsg,
+              err?.message || 'Could not erase device data right now. Please try again.',
+              true,
+            );
+            eraseBtn.disabled = clearTypedText.trim().toUpperCase() !== 'DELETE';
+          }
+        }
       });
 
       const cancelBtn = createSafeEl(doc, 'button', {
@@ -1402,6 +1440,7 @@ export function mountSettings(container, props = {}) {
       row.append(eraseBtn, cancelBtn);
       confirmPanel.append(
         wrapField(doc, 'gc-clear-confirm-input', 'Confirm erase', confirmInput),
+        clearMsg,
         row,
       );
       clearCard.append(confirmPanel);

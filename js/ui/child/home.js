@@ -184,9 +184,13 @@ export function mountChildHome(container, props = {}) {
     });
 
     for (const gameRecord of approvedGames) {
+      const listItem = createSafeEl(doc, 'div', {
+        className: 'gc-game-grid-item',
+        attrs: { role: 'listitem' },
+      });
       const cardBtn = createSafeEl(doc, 'button', {
         className: 'gc-child-game-card',
-        attrs: { type: 'button', role: 'listitem' },
+        attrs: { type: 'button' },
       });
 
       const info = createSafeEl(doc, 'div');
@@ -211,7 +215,8 @@ export function mountChildHome(container, props = {}) {
       const onClick = () => onSelectGame?.(gameRecord);
       cardBtn.addEventListener('click', onClick);
       cleanups.push(() => cardBtn.removeEventListener('click', onClick));
-      grid.append(cardBtn);
+      listItem.append(cardBtn);
+      grid.append(listItem);
     }
 
     main.append(grid);

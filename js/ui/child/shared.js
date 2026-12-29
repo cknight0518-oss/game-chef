@@ -130,8 +130,24 @@ export function attachPressAndHold(buttonEl, { durationMs = 2000, onComplete, on
     }
   }
 
+  function releaseCapturedPointer() {
+    if (activePointerId !== null) {
+      try {
+        if (
+          typeof buttonEl.hasPointerCapture !== 'function' ||
+          buttonEl.hasPointerCapture(activePointerId)
+        ) {
+          buttonEl.releasePointerCapture?.(activePointerId);
+        }
+      } catch {
+        // Ignore release errors on synthetic or unsupported pointer events.
+      }
+    }
+  }
+
   function resetHold() {
     clearScheduled();
+    releaseCapturedPointer();
     holding = false;
     activePointerId = null;
     activeKey = null;
@@ -145,6 +161,7 @@ export function attachPressAndHold(buttonEl, { durationMs = 2000, onComplete, on
     }
     completed = true;
     clearScheduled();
+    releaseCapturedPointer();
     holding = false;
     activePointerId = null;
     activeKey = null;
@@ -188,6 +205,13 @@ export function attachPressAndHold(buttonEl, { durationMs = 2000, onComplete, on
       return;
     }
     activePointerId = ev.pointerId ?? null;
+    if (activePointerId !== null) {
+      try {
+        buttonEl.setPointerCapture?.(activePointerId);
+      } catch {
+        // Ignore capture errors on synthetic or unsupported pointer events.
+      }
+    }
     beginHold();
   };
 

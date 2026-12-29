@@ -11,6 +11,7 @@ import {
   deleteRecord,
   getAllRecords,
   getRecord,
+  markBackupClean,
   markBackupDirty,
   onDbVersionChange,
   openDb,
@@ -76,6 +77,19 @@ let timerIntervalId = null;
 let backupAdapter = null;
 let audioController = null;
 let bootNotice = '';
+let currentNavGen = 0;
+
+function makeUniqueGameId(baseId, existingGames) {
+  const cleanBase = typeof baseId === 'string' && baseId.trim() ? baseId.trim() : 'game';
+  if (!existingGames.some((g) => g && g.id === cleanBase)) {
+    return cleanBase;
+  }
+  let suffix = 2;
+  while (existingGames.some((g) => g && g.id === `${cleanBase}-${suffix}`)) {
+    suffix += 1;
+  }
+  return `${cleanBase}-${suffix}`;
+}
 
 function getActiveProfile() {
   return state.profiles[0] || null;
@@ -355,7 +369,7 @@ function createAppAudio() {
   }
 
   async function playClipRecord(clip) {
-    seqGen += 1;
+    const myGen = ++seqGen;
     clearFollowUp();
     hideCaption();
     const ctx = player.unlock();
@@ -363,6 +377,9 @@ function createAppAudio() {
       return { ok: false, message: 'Audio playback is not available in this browser.' };
     }
     const buf = await decodeClipRecord(clip, ctx);
+    if (myGen !== seqGen) {
+      return { ok: false, message: 'Playback was interrupted.' };
+    }
     if (!buf) {
       return {
         ok: false,
@@ -398,9 +415,6 @@ async function checkReadOnlyStorageStatus() {
 }
 
 async function maybeRequestPersistentStorage() {
-  if (state.storagePersistAttempted && state.storageInfo.persisted) {
-    return state.storageInfo;
-  }
   if (state.storagePersistAttempted) {
     return state.storageInfo;
   }
@@ -474,6 +488,7 @@ function initTimerForProfile(profile) {
 }
 
 function mountScreen(screenId, mountFn) {
+  currentNavGen += 1;
   const leavingActive =
     state.activeScreenId === 'C4' ||
     state.activeScreenId === 'C5' ||
@@ -706,28 +721,33 @@ function showParentHome() {
           return;
         }
         const profile = getActiveProfile();
-        await deleteRecord('games', gameId);
-        if (profile) {
-          await deleteRecord('progress', getProgressId(profile.id, gameId));
+        try {
+          await deleteRecord('games', gameId);
+          if (profile) {
+            await deleteRecord('progress', getProgressId(profile.id, gameId));
+          }
+          // Delete ONLY game-scoped voice clips; keep child & family clips intact.
+          const gameClips = state.voiceClips.filter(
+            (clip) => clip && (!clip.scope || clip.scope === 'game') && clip.gameId === gameId,
+          );
+          for (const clip of gameClips) {
+            await deleteRecord('voiceClips', clip.id);
+          }
+          state.games = state.games.filter((g) => g.id !== gameId);
+          state.progress = state.progress.filter((p) => p.gameId !== gameId);
+          state.voiceClips = state.voiceClips.filter(
+            (clip) => !(!clip.scope || clip.scope === 'game') || clip.gameId !== gameId,
+          );
+          if (state.activeGameId === gameId) {
+            state.activeGameId = null;
+          }
+          audioController?.invalidateCache?.();
+          await safeMarkBackupDirty();
+          showParentHome();
+        } catch (err) {
+          bootNotice = err?.message || 'Could not delete that game right now. Please try again.';
+          showParentHome();
         }
-        // Delete ONLY game-scoped voice clips; keep child & family clips intact.
-        const gameClips = state.voiceClips.filter(
-          (clip) => clip && (!clip.scope || clip.scope === 'game') && clip.gameId === gameId,
-        );
-        for (const clip of gameClips) {
-          await deleteRecord('voiceClips', clip.id);
-        }
-        state.games = state.games.filter((g) => g.id !== gameId);
-        state.progress = state.progress.filter((p) => p.gameId !== gameId);
-        state.voiceClips = state.voiceClips.filter(
-          (clip) => !(!clip.scope || clip.scope === 'game') || clip.gameId !== gameId,
-        );
-        if (state.activeGameId === gameId) {
-          state.activeGameId = null;
-        }
-        audioController?.invalidateCache?.();
-        await safeMarkBackupDirty();
-        showParentHome();
       },
     }),
   );
@@ -763,20 +783,32 @@ function showReviewGame({ gameJson, existingRecord = null, warnings = [] }) {
       async onApproveSave({ gameJson: approvedJson, approvedHash, existingRecord: prev }) {
         const profile = getActiveProfile();
         const nowIso = new Date().toISOString();
-        const gameId = prev?.id || approvedJson.id;
+        let savedJson = approvedJson;
+        let savedHash = approvedHash;
+        let gameId = prev?.id || approvedJson.id;
+        let disambiguated = false;
+        if (!prev && state.games.some((g) => g && g.id === approvedJson.id)) {
+          gameId = makeUniqueGameId(approvedJson.id, state.games);
+          savedJson = { ...approvedJson, id: gameId };
+          savedHash = computeContentHash(savedJson);
+          disambiguated = true;
+        }
         const record = {
           ...(prev || {}),
           id: gameId,
           profileId: profile?.id || prev?.profileId || null,
-          gameJson: approvedJson,
+          gameJson: savedJson,
           status: 'approved',
           approvedAt: nowIso,
-          approvedHash,
+          approvedHash: savedHash,
           createdAt: prev?.createdAt || nowIso,
           updatedAt: nowIso,
         };
         await putRecord('games', record);
         state.games = upsertById(state.games, record);
+        if (disambiguated) {
+          bootNotice = 'Saved as a new game so your earlier game stayed safe.';
+        }
         await safeMarkBackupDirty();
         await maybeRequestPersistentStorage();
         showVoiceStudio(record.id);
@@ -826,7 +858,11 @@ function showVoiceStudio(selectedGameId = null) {
 }
 
 async function showSettings(initialSection = null) {
+  const navGen = ++currentNavGen;
   const status = await checkReadOnlyStorageStatus();
+  if (navGen !== currentNavGen) {
+    return;
+  }
   state.storageInfo = status;
   if (status.persisted) {
     state.storageNotice = '';
@@ -857,23 +893,27 @@ async function showSettings(initialSection = null) {
         };
         await putRecord('profiles', record);
         state.profiles = upsertById(state.profiles, record);
+        state.timerState = createTimerState({
+          ...state.timerState,
+          dailyLimitMinutes: record.dailyLimitMinutes,
+        });
         await safeMarkBackupDirty();
       },
-      async onSaveSettings(nextSettings) {
-        const lastBackupChanged = Boolean(
-          nextSettings?.lastBackupAt &&
-            nextSettings.lastBackupAt !== state.settings?.lastBackupAt,
-        );
-        const isBackupCleanSave =
-          lastBackupChanged && nextSettings?.hasUnsavedBackupChanges === false;
-        const record = {
-          ...nextSettings,
-          id: APP_SETTINGS_ID,
-          ...(isBackupCleanSave ? {} : { hasUnsavedBackupChanges: true }),
-          updatedAt: new Date().toISOString(),
-        };
-        await putRecord('settings', record);
+      async onSaveSettings(nextSettings, { isBackupCleanSave = false } = {}) {
+        let record;
+        if (isBackupCleanSave) {
+          record = await markBackupClean(nextSettings?.lastBackupAt || new Date().toISOString());
+        } else {
+          record = {
+            ...nextSettings,
+            id: APP_SETTINGS_ID,
+            hasUnsavedBackupChanges: true,
+            updatedAt: new Date().toISOString(),
+          };
+          await putRecord('settings', record);
+        }
         state.settings = record;
+        return record;
       },
       async onGameImported(importedGameRecord, incompatibleCount = 0) {
         await reloadAllData();
@@ -926,6 +966,7 @@ async function showSettings(initialSection = null) {
         state.playSessions = [];
         state.activeGameId = null;
         state.parentReads = false;
+        bootNotice = '';
         state.storageNotice = '';
         state.storagePersistAttempted = false;
         state.timerState = createTimerState();
@@ -1015,8 +1056,12 @@ function showLesson(gameRecord, level) {
       },
       async onComplete() {
         const aloud = !state.parentReads;
-        await markLessonSeen(gameRecord, level.id);
-        await safeMarkBackupDirty();
+        try {
+          await markLessonSeen(gameRecord, level.id);
+          await safeMarkBackupDirty();
+        } catch (err) {
+          console.warn('Could not save lesson progress:', err);
+        }
         if (state.timerState.timeUpPending) {
           showTimesUp();
           return;
@@ -1024,8 +1069,12 @@ function showLesson(gameRecord, level) {
         showPlayScreen(gameRecord, level, { lessonCompletedAloud: aloud });
       },
       async onSkip() {
-        await markLessonSeen(gameRecord, level.id);
-        await safeMarkBackupDirty();
+        try {
+          await markLessonSeen(gameRecord, level.id);
+          await safeMarkBackupDirty();
+        } catch (err) {
+          console.warn('Could not save lesson progress:', err);
+        }
         if (state.timerState.timeUpPending) {
           showTimesUp();
           return;
@@ -1058,7 +1107,11 @@ function showPlayScreen(gameRecord, level, { lessonCompletedAloud = false } = {}
         state.parentReads = Boolean(val);
       },
       onSaveProgress(nextStats) {
-        saveProgressStats(gameRecord, level.id, nextStats).then(() => safeMarkBackupDirty());
+        saveProgressStats(gameRecord, level.id, nextStats)
+          .then(() => safeMarkBackupDirty())
+          .catch((err) => {
+            console.warn('Could not save play progress:', err);
+          });
       },
       onStartBoss() {
         if (state.timerState.timeUpPending) {
@@ -1100,11 +1153,15 @@ function showBossBattle(gameRecord, level, boss) {
           ? getProgressRecord(profile.id, gameRecord.id)
           : { levelStats: {} };
         const prevStats = currentProgress.levelStats?.[level.id] || {};
-        await saveProgressStats(gameRecord, level.id, {
-          ...prevStats,
-          bossCleared: true,
-        });
-        await safeMarkBackupDirty();
+        try {
+          await saveProgressStats(gameRecord, level.id, {
+            ...prevStats,
+            bossCleared: true,
+          });
+          await safeMarkBackupDirty();
+        } catch (err) {
+          console.warn('Could not save boss win progress:', err);
+        }
       },
       onPracticeFirst() {
         if (state.timerState.timeUpPending) {

@@ -24,10 +24,12 @@ export function mountPinGate(container, props = {}) {
   container.replaceChildren();
 
   let destroyed = false;
+  let currentPinHash = settings?.pinHash || '';
   let mode = 'pin'; // 'pin' | 'forgot-check' | 'reset-pin'
   let digits = '';
   let checking = false;
   let statusMsg = '';
+  let statusIsNotice = false;
   let mathChallenge = null;
   let cleanups = [];
 
@@ -74,9 +76,9 @@ export function mountPinGate(container, props = {}) {
       }
 
       const msgEl = createSafeEl(doc, 'p', {
-        className: 'gc-error-text',
+        className: statusIsNotice ? 'gc-checker-ok' : 'gc-error-text',
         text: statusMsg,
-        attrs: { role: 'alert' },
+        attrs: { role: statusIsNotice ? 'status' : 'alert' },
       });
       if (!statusMsg) {
         msgEl.setAttribute('hidden', '');
@@ -90,13 +92,19 @@ export function mountPinGate(container, props = {}) {
       }
 
       function showError(text) {
+        statusIsNotice = false;
         statusMsg = text;
+        msgEl.className = 'gc-error-text';
+        msgEl.setAttribute('role', 'alert');
         setSafeText(msgEl, text);
         msgEl.removeAttribute('hidden');
       }
 
       function clearError() {
+        statusIsNotice = false;
         statusMsg = '';
+        msgEl.className = 'gc-error-text';
+        msgEl.setAttribute('role', 'alert');
         setSafeText(msgEl, '');
         msgEl.setAttribute('hidden', '');
       }
@@ -112,7 +120,7 @@ export function mountPinGate(container, props = {}) {
           checking = true;
           const attempt = digits;
           try {
-            const ok = await verifyPin(attempt, settings?.pinHash);
+            const ok = await verifyPin(attempt, currentPinHash);
             if (destroyed || mode !== 'pin') {
               return;
             }
@@ -225,6 +233,7 @@ export function mountPinGate(container, props = {}) {
           }
           mathChallenge = generateMathChallenge();
           statusMsg = '';
+          statusIsNotice = false;
           digits = '';
           mode = 'forgot-check';
           render();
@@ -486,9 +495,11 @@ export function mountPinGate(container, props = {}) {
           }
           await onResetPin?.({ pinHash });
           if (!destroyed) {
+            currentPinHash = pinHash;
             mode = 'pin';
             digits = '';
-            statusMsg = '';
+            statusMsg = 'New PIN saved — enter it to unlock Parent Studio.';
+            statusIsNotice = true;
             render();
           }
         } catch (err) {

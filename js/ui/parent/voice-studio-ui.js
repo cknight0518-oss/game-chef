@@ -167,6 +167,36 @@ function upsertClip(list, record) {
 }
 
 /**
+ * Resolves a v1 `voiceSlots` script prompt for everyday slots (`greeting`, `encourage`,
+ * `goodbye`, and `cheer:0..2`). Supports `{ prompt }` objects, `cheer` arrays, and plain strings.
+ */
+export function resolveVoiceSlotScript(voiceSlots, slotKey, fallback = '') {
+  if (!voiceSlots || typeof voiceSlots !== 'object') {
+    return fallback;
+  }
+  const cheerMatch = typeof slotKey === 'string' ? slotKey.match(/^cheer:(\d+)$/) : null;
+  if (cheerMatch) {
+    const idx = Number(cheerMatch[1]);
+    const entry = Array.isArray(voiceSlots.cheer) ? voiceSlots.cheer[idx] : null;
+    if (entry && typeof entry === 'object' && typeof entry.prompt === 'string' && entry.prompt.trim()) {
+      return entry.prompt.trim();
+    }
+    if (typeof entry === 'string' && entry.trim()) {
+      return entry.trim();
+    }
+    return fallback;
+  }
+  const entry = voiceSlots[slotKey];
+  if (entry && typeof entry === 'object' && typeof entry.prompt === 'string' && entry.prompt.trim()) {
+    return entry.prompt.trim();
+  }
+  if (typeof entry === 'string' && entry.trim()) {
+    return entry.trim();
+  }
+  return fallback;
+}
+
+/**
  * P6 — Parent Voice Studio.
  * Tabbed, tap-by-tap voice recording (NO sound splitter in Phase 1a).
  * Always releases microphone tracks immediately on stop, error, switch, or destroy().
@@ -252,7 +282,7 @@ export function mountVoiceStudio(container, props = {}) {
     clearMeterInterval();
     const session = activeSession;
     if (!session) {
-      return Promise.resolve();
+      return Promise.resolve(true);
     }
     session.cancelled = cancelSave || session.cancelled;
     try {
@@ -316,6 +346,7 @@ export function mountVoiceStudio(container, props = {}) {
       saveMeta,
       startedAtMs: Date.now(),
       cancelled: false,
+      saveOk: true,
       recorder: null,
       donePromise,
       finishDone() {
@@ -323,7 +354,7 @@ export function mountVoiceStudio(container, props = {}) {
         if (activeSession === session) {
           activeSession = null;
         }
-        resolveDone();
+        resolveDone(session.saveOk);
       },
     };
 
@@ -370,6 +401,7 @@ export function mountVoiceStudio(container, props = {}) {
           currentClips = upsertClip(currentClips, clipRecord);
           rowErrors.delete(rowKey);
         } catch (err) {
+          session.saveOk = false;
           const msg = err?.message || 'Could not save this recording on your device.';
           rowErrors.set(rowKey, msg);
           bannerError = msg;
@@ -382,6 +414,7 @@ export function mountVoiceStudio(container, props = {}) {
         }
       },
       onError: (err) => {
+        session.saveOk = false;
         session.finishDone();
         if (destroyed) {
           return;
@@ -584,10 +617,7 @@ export function mountVoiceStudio(container, props = {}) {
 
     for (const slotKey of EVERYDAY_SLOTS) {
       const metaInfo = EVERYDAY_META[slotKey] || { label: slotKey, defaultScript: '' };
-      const rawScript =
-        typeof voiceSlots[slotKey] === 'string' && voiceSlots[slotKey].trim()
-          ? voiceSlots[slotKey].trim()
-          : metaInfo.defaultScript;
+      const rawScript = resolveVoiceSlotScript(voiceSlots, slotKey, metaInfo.defaultScript);
       const displayScript = resolveNickname(rawScript, profile?.nickname);
 
       const hasGame = Boolean(selectedGameId);
@@ -1046,7 +1076,10 @@ export function mountVoiceStudio(container, props = {}) {
       attrs: { type: 'button' },
     });
     const onReadyClick = async () => {
-      await stopActiveSession({ cancelSave: false });
+      const savedOk = await stopActiveSession({ cancelSave: false });
+      if (!savedOk || destroyed) {
+        return;
+      }
       try {
         audio?.stop?.();
       } catch {

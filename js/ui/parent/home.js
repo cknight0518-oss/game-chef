@@ -110,7 +110,7 @@ export function mountParentHome(container, props = {}) {
       createSafeEl(doc, 'h1', { className: 'gc-parent-title', text: 'Parent Studio' }),
       createSafeEl(doc, 'p', {
         className: 'gc-parent-sub',
-        text: profile?.nickname ? `Playing as ${profile.nickname}` : 'Ready to build a game',
+        text: profile?.nickname ? `Games for ${profile.nickname}` : 'Ready to build a game',
       }),
     );
     brand.append(avatarWrap, brandCopy);

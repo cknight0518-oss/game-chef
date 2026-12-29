@@ -102,14 +102,25 @@ export function mountReviewGame(container, props = {}) {
 
   let destroyed = false;
   let saving = false;
+  const persistentWarnings = Array.isArray(initialWarnings) ? initialWarnings.slice() : [];
   let draft = cloneData(gameJson || {});
   let latestCheck = checkGame(draft, { capabilities: CAPABILITIES, catalog });
-  if (
-    latestCheck.warnings.length === 0 &&
-    Array.isArray(initialWarnings) &&
-    initialWarnings.length > 0
-  ) {
-    latestCheck = { ...latestCheck, warnings: initialWarnings };
+
+  function getCombinedWarnings() {
+    const combined = [
+      ...persistentWarnings,
+      ...(Array.isArray(latestCheck.warnings) ? latestCheck.warnings : []),
+    ];
+    const seen = new Set();
+    const out = [];
+    for (const warn of combined) {
+      const key = `${warn?.code || ''}|${warn?.path || ''}|${warn?.message || ''}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        out.push(warn);
+      }
+    }
+    return out;
   }
 
   let replacementPromptText = '';
@@ -151,7 +162,7 @@ export function mountReviewGame(container, props = {}) {
       thumb.append(
         createSafeEl(doc, 'span', {
           className: 'gc-emoji-sticker gc-missing-picture',
-          text: entry?.label || entry?.artKey || 'No image',
+          text: 'Missing picture',
         }),
       );
     }
@@ -365,7 +376,7 @@ export function mountReviewGame(container, props = {}) {
     statusBanner.replaceChildren();
 
     const errors = Array.isArray(latestCheck.errors) ? latestCheck.errors : [];
-    const warnings = Array.isArray(latestCheck.warnings) ? latestCheck.warnings : [];
+    const warnings = getCombinedWarnings();
 
     if (errors.length > 0) {
       const errCard = createSafeEl(doc, 'div', { className: 'gc-checker-errors' });
