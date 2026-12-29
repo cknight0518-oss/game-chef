@@ -92,6 +92,15 @@ function prepareSettingsForStorage(record) {
   return copy;
 }
 
+function assertValidEntityRecord(storeName, record) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) {
+    throw new TypeError(`${storeName} record must be an object.`);
+  }
+  if (typeof record.id !== 'string' || record.id.length === 0) {
+    throw new TypeError(`${storeName} record must have a non-empty string id.`);
+  }
+}
+
 function prepareRecordForStore(storeName, record) {
   if (storeName === 'voiceClips') {
     return prepareVoiceClipForStorage(record);
@@ -321,18 +330,36 @@ export function createDbBackupAdapter() {
 
     async putSingleGameBundle({ games = [], voiceClips = [] } = {}) {
       // Validate all records before opening the readwrite transaction.
+      if (!Array.isArray(games)) {
+        throw new TypeError('games must be an array.');
+      }
+      if (!Array.isArray(voiceClips)) {
+        throw new TypeError('voiceClips must be an array.');
+      }
+      for (const game of games) {
+        assertValidEntityRecord('games', game);
+      }
       const preparedClips = voiceClips.map(prepareVoiceClipForStorage);
       const db = await openDb();
       const tx = db.transaction(['games', 'voiceClips'], 'readwrite');
       const gameStore = tx.objectStore('games');
       const clipStore = tx.objectStore('voiceClips');
 
-      // Single-game import must NEVER call clear().
-      for (const game of games) {
-        gameStore.put(game);
-      }
-      for (const clip of preparedClips) {
-        clipStore.put(clip);
+      try {
+        // Single-game import must NEVER call clear().
+        for (const game of games) {
+          gameStore.put(game);
+        }
+        for (const clip of preparedClips) {
+          clipStore.put(clip);
+        }
+      } catch (err) {
+        try {
+          tx.abort();
+        } catch {
+          // Transaction may already be aborted.
+        }
+        throw normalizeDbError(err);
       }
 
       await transactionDone(tx);
@@ -346,9 +373,26 @@ export function createDbBackupAdapter() {
       playSessions = [],
       voiceClips = [],
     } = {}) {
-      // Validate and normalize records before opening the atomic transaction.
+      // Validate and normalize all records before opening the atomic transaction.
+      const entityEntries = [
+        ['profiles', profiles],
+        ['games', games],
+        ['progress', progress],
+        ['playSessions', playSessions],
+      ];
+      for (const [storeName, rows] of entityEntries) {
+        if (!Array.isArray(rows)) {
+          throw new TypeError(`${storeName} must be an array.`);
+        }
+        for (const row of rows) {
+          assertValidEntityRecord(storeName, row);
+        }
+      }
+      if (!Array.isArray(voiceClips)) {
+        throw new TypeError('voiceClips must be an array.');
+      }
       const preparedClips = voiceClips.map(prepareVoiceClipForStorage);
-      const preparedSettings = settings && typeof settings === 'object'
+      const preparedSettings = settings !== null && settings !== undefined
         ? prepareSettingsForStorage(settings)
         : null;
       const storePayloads = {
@@ -362,19 +406,28 @@ export function createDbBackupAdapter() {
       const db = await openDb();
       const tx = db.transaction(STORE_NAMES, 'readwrite');
 
-      if (preparedSettings) {
-        const settingsStore = tx.objectStore('settings');
-        settingsStore.clear();
-        settingsStore.put(preparedSettings);
-      }
-
-      for (const storeName of DATA_STORES) {
-        const store = tx.objectStore(storeName);
-        store.clear();
-        const rows = storePayloads[storeName];
-        for (const row of rows) {
-          store.put(row);
+      try {
+        if (preparedSettings) {
+          const settingsStore = tx.objectStore('settings');
+          settingsStore.clear();
+          settingsStore.put(preparedSettings);
         }
+
+        for (const storeName of DATA_STORES) {
+          const store = tx.objectStore(storeName);
+          store.clear();
+          const rows = storePayloads[storeName];
+          for (const row of rows) {
+            store.put(row);
+          }
+        }
+      } catch (err) {
+        try {
+          tx.abort();
+        } catch {
+          // Transaction may already be aborted.
+        }
+        throw normalizeDbError(err);
       }
 
       await transactionDone(tx);

@@ -14,6 +14,7 @@ import {
   prepareImport,
 } from '../js/engine/backup.js';
 import { checkGame } from '../js/engine/checker.js';
+import { STORE_NAMES, closeDb, createDbBackupAdapter } from '../js/db.js';
 
 const sampleGameJson = JSON.parse(
   fs.readFileSync(new URL('./fixtures/sample-jungle-math-count.json', import.meta.url), 'utf8'),
@@ -733,5 +734,272 @@ describe('prepareImport and applyImport', () => {
     });
     assert.equal(throwing.ok, false);
     assert.match(throwing.errors[0].message, /Validator exploded/);
+  });
+
+  it('rejects unrelated or malformed full-backup payloads and rows missing string ids', async () => {
+    const emptyObj = await prepareImport({}, { mode: 'full-backup', validateGame: validateSampleGame });
+    assert.equal(emptyObj.ok, false);
+    assert.equal(emptyObj.errors[0].code, 'INVALID_BACKUP_KIND');
+
+    const wrongKind = await prepareImport(
+      { kind: 'other-export', games: [] },
+      { mode: 'full-backup', validateGame: validateSampleGame },
+    );
+    assert.equal(wrongKind.ok, false);
+    assert.equal(wrongKind.errors[0].code, 'INVALID_BACKUP_KIND');
+
+    const nonArrayGames = await prepareImport(
+      { kind: 'full-backup', games: 'oops' },
+      { mode: 'full-backup', validateGame: validateSampleGame },
+    );
+    assert.equal(nonArrayGames.ok, false);
+    assert.equal(nonArrayGames.errors[0].code, 'INVALID_BACKUP_PAYLOAD');
+    assert.equal(nonArrayGames.errors[0].path, '$.games');
+
+    const nonArrayCollections = await prepareImport(
+      {
+        kind: 'full-backup',
+        games: [],
+        profiles: 'bad',
+        progress: {},
+        playSessions: 42,
+        voiceClips: null,
+      },
+      { mode: 'full-backup', validateGame: validateSampleGame },
+    );
+    assert.equal(nonArrayCollections.ok, false);
+    assert.deepEqual(
+      nonArrayCollections.errors.map((e) => e.path),
+      ['$.profiles', '$.progress', '$.playSessions', '$.voiceClips'],
+    );
+
+    const badRowIds = await prepareImport(
+      {
+        kind: 'full-backup',
+        games: [],
+        profiles: [{ nickname: 'Ada' }, null],
+        progress: [{ id: '' }],
+        playSessions: [{ id: 123 }],
+      },
+      { mode: 'full-backup', validateGame: validateSampleGame },
+    );
+    assert.equal(badRowIds.ok, false);
+    assert.deepEqual(
+      badRowIds.errors.map((e) => e.code),
+      ['MISSING_RECORD_ID', 'INVALID_RECORD', 'MISSING_RECORD_ID', 'MISSING_RECORD_ID'],
+    );
+  });
+
+  it('rejects voice clips missing a valid string id before decodeAudio or adapter write', async () => {
+    const game = makeGameRecord({ id: 'g-clip-id' });
+    const dataUri = bytesToDataUri(makePatternBuffer(64, 5), 'audio/mp4');
+    let decodeCalled = false;
+    const decodeAudio = async () => {
+      decodeCalled = true;
+      return true;
+    };
+
+    const singlePayload = buildSingleGameExport({ game });
+    singlePayload.voiceClips = [
+      { scope: 'game', gameId: 'g-clip-id', slotKey: 'boss:b:intro', mimeType: 'audio/mp4', dataUri },
+    ];
+    const singlePrepared = await prepareImport(singlePayload, {
+      mode: 'single-game',
+      validateGame: validateSampleGame,
+      decodeAudio,
+    });
+    assert.equal(singlePrepared.ok, false);
+    assert.equal(singlePrepared.errors[0].code, 'MISSING_CLIP_ID');
+    assert.equal(decodeCalled, false);
+
+    const fullPayload = buildFullBackupExport({
+      settings: null,
+      profiles: [],
+      games: [game],
+      progress: [],
+      playSessions: [],
+      voiceClips: [],
+    });
+    fullPayload.voiceClips = [
+      { id: '', scope: 'family', slotKey: 'phoneme:a', mimeType: 'audio/mp4', dataUri },
+      'not-an-object',
+    ];
+    const fullPrepared = await prepareImport(fullPayload, {
+      mode: 'full-backup',
+      validateGame: validateSampleGame,
+      decodeAudio,
+    });
+    assert.equal(fullPrepared.ok, false);
+    assert.deepEqual(
+      fullPrepared.errors.map((e) => e.code),
+      ['MISSING_CLIP_ID', 'INVALID_VOICE_CLIP'],
+    );
+    assert.equal(decodeCalled, false);
+  });
+
+  it('throws in applyImport when mode contradicts prepared.mode without modifying adapter data', async () => {
+    const existingGame = makeGameRecord({ id: 'keep-me', status: 'approved' });
+    const existingProfile = { id: 'child-keep', nickname: 'Ada' };
+    const adapter = createMemoryAdapter({
+      settings: { id: 'app', pinHash: 'keep-pin' },
+      profiles: [existingProfile],
+      games: [existingGame],
+    });
+
+    const singlePrepared = await prepareImport(
+      buildSingleGameExport({ game: makeGameRecord({ id: 'incoming' }) }),
+      { mode: 'single-game', validateGame: validateSampleGame },
+    );
+    assert.equal(singlePrepared.ok, true);
+
+    await assert.rejects(
+      () => applyImport(adapter, singlePrepared, { mode: 'full-backup' }),
+      /mode mismatch/i,
+    );
+    assert.equal(adapter.calls.replaceFullBackup, 0);
+    assert.equal(adapter.calls.putSingleGameBundle, 0);
+    assert.equal(adapter.stores.games.has('keep-me'), true);
+    assert.equal(adapter.stores.profiles.has('child-keep'), true);
+    assert.equal(adapter.stores.settings.get('app').pinHash, 'keep-pin');
+
+    const fullPrepared = await prepareImport(
+      buildFullBackupExport({
+        settings: null,
+        profiles: [],
+        games: [makeGameRecord({ id: 'incoming-full' })],
+        progress: [],
+        playSessions: [],
+        voiceClips: [],
+      }),
+      { mode: 'full-backup', validateGame: validateSampleGame },
+    );
+    await assert.rejects(
+      () => applyImport(adapter, fullPrepared, { mode: 'single-game' }),
+      /mode mismatch/i,
+    );
+    assert.equal(adapter.calls.replaceFullBackup, 0);
+    assert.equal(adapter.calls.putSingleGameBundle, 0);
+  });
+});
+
+describe('db backup adapter pre-validation and transaction abort rollback', () => {
+  it('pre-validates entity rows and aborts readwrite transaction on sync put errors', async () => {
+    const originalIndexedDb = globalThis.indexedDB;
+    const stores = new Map(STORE_NAMES.map((name) => [name, new Map()]));
+    stores.get('games').set('existing', { id: 'existing', status: 'approved' });
+    stores.get('profiles').set('p-keep', { id: 'p-keep', nickname: 'Ada' });
+
+    let openCount = 0;
+    let throwOnPutId = null;
+    let abortedCount = 0;
+
+    globalThis.indexedDB = {
+      open() {
+        openCount += 1;
+        const req = { result: null, error: null, onupgradeneeded: null, onsuccess: null, onerror: null, onblocked: null };
+        queueMicrotask(() => {
+          req.result = {
+            objectStoreNames: { contains: (s) => stores.has(s) },
+            createObjectStore: (s) => stores.set(s, new Map()),
+            close() {},
+            onversionchange: null,
+            onclose: null,
+            transaction(names) {
+              const staged = new Map(
+                (Array.isArray(names) ? names : [names]).map((n) => [n, new Map(stores.get(n))]),
+              );
+              let aborted = false;
+              const tx = {
+                error: null,
+                oncomplete: null,
+                onerror: null,
+                onabort: null,
+                abort() {
+                  aborted = true;
+                  abortedCount += 1;
+                },
+                objectStore(storeName) {
+                  const target = staged.get(storeName);
+                  return {
+                    clear() {
+                      target.clear();
+                    },
+                    put(row) {
+                      if (row?.id === throwOnPutId) {
+                        const err = new Error('Simulated DataCloneError');
+                        err.name = 'DataCloneError';
+                        throw err;
+                      }
+                      target.set(row.id, row);
+                    },
+                  };
+                },
+              };
+              queueMicrotask(() => {
+                if (aborted) {
+                  tx.onabort?.();
+                  return;
+                }
+                for (const [storeName, map] of staged.entries()) {
+                  stores.set(storeName, map);
+                }
+                tx.oncomplete?.();
+              });
+              return tx;
+            },
+          };
+          req.onsuccess?.();
+        });
+        return req;
+      },
+    };
+
+    try {
+      const adapter = createDbBackupAdapter();
+
+      // Pre-validation rejects bad rows before even opening IndexedDB.
+      await assert.rejects(
+        () => adapter.replaceFullBackup({ profiles: [{ nickname: 'NoId' }] }),
+        /non-empty string id/i,
+      );
+      await assert.rejects(
+        () => adapter.putSingleGameBundle({ games: [{ title: 'NoId' }] }),
+        /non-empty string id/i,
+      );
+      assert.equal(openCount, 0);
+
+      // Sync error during replaceFullBackup put() after clear() must abort and keep existing data.
+      throwOnPutId = 'boom-game';
+      await assert.rejects(
+        () => adapter.replaceFullBackup({
+          settings: { id: 'app', pinHash: 'new' },
+          profiles: [{ id: 'p-new', nickname: 'Sam' }],
+          games: [{ id: 'boom-game', gameJson: {} }],
+          progress: [],
+          playSessions: [],
+          voiceClips: [],
+        }),
+        /DataCloneError/,
+      );
+      assert.equal(abortedCount, 1);
+      assert.equal(stores.get('games').has('existing'), true);
+      assert.equal(stores.get('profiles').has('p-keep'), true);
+      assert.equal(stores.get('profiles').has('p-new'), false);
+
+      // Sync error during putSingleGameBundle put() must also abort cleanly.
+      await assert.rejects(
+        () => adapter.putSingleGameBundle({
+          games: [{ id: 'g-ok' }, { id: 'boom-game' }],
+          voiceClips: [],
+        }),
+        /DataCloneError/,
+      );
+      assert.equal(abortedCount, 2);
+      assert.equal(stores.get('games').has('g-ok'), false);
+      assert.equal(stores.get('games').has('existing'), true);
+    } finally {
+      await closeDb();
+      globalThis.indexedDB = originalIndexedDb;
+    }
   });
 });

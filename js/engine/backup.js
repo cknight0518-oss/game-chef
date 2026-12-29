@@ -370,6 +370,17 @@ export async function prepareImport(
     ]);
   }
 
+  if (mode === 'full-backup' && data.kind !== 'full-backup') {
+    return emptyImportResult([
+      {
+        code: 'INVALID_BACKUP_KIND',
+        path: '$.kind',
+        message: "Full backup file must have kind 'full-backup'.",
+      },
+    ]);
+  }
+
+  const errors = [];
   let rawGames;
   if (mode === 'single-game') {
     if (data.game && typeof data.game === 'object' && !Array.isArray(data.game)) {
@@ -394,13 +405,55 @@ export async function prepareImport(
       ]);
     }
   } else {
-    rawGames = Array.isArray(data.games) ? data.games : [];
+    if (!Array.isArray(data.games)) {
+      return emptyImportResult([
+        {
+          code: 'INVALID_BACKUP_PAYLOAD',
+          path: '$.games',
+          message: 'Full backup file must include a games array.',
+        },
+      ]);
+    }
+    rawGames = data.games;
+
+    for (const field of ['profiles', 'progress', 'playSessions', 'voiceClips']) {
+      if (data[field] !== undefined && !Array.isArray(data[field])) {
+        errors.push({
+          code: 'INVALID_BACKUP_PAYLOAD',
+          path: `$.${field}`,
+          message: `Full backup field '${field}' must be an array when present.`,
+        });
+      }
+    }
+
+    for (const field of ['profiles', 'progress', 'playSessions']) {
+      if (!Array.isArray(data[field])) {
+        continue;
+      }
+      for (let i = 0; i < data[field].length; i += 1) {
+        const row = data[field][i];
+        if (!row || typeof row !== 'object' || Array.isArray(row)) {
+          errors.push({
+            code: 'INVALID_RECORD',
+            path: `$.${field}[${i}]`,
+            message: `Entry in '${field}' must be an object.`,
+          });
+          continue;
+        }
+        if (typeof row.id !== 'string' || row.id.length === 0) {
+          errors.push({
+            code: 'MISSING_RECORD_ID',
+            path: `$.${field}[${i}].id`,
+            message: `Entry in '${field}' is missing a non-empty string id.`,
+          });
+        }
+      }
+    }
   }
 
   // Validate every game before decoding audio or permitting any writes.
   const keepApproval = mode === 'full-backup' && confirmOwnBackup === true;
   const validatedGames = [];
-  const errors = [];
 
   for (let i = 0; i < rawGames.length; i += 1) {
     const entry = rawGames[i];
@@ -454,20 +507,42 @@ export async function prepareImport(
     return emptyImportResult(errors);
   }
 
-  // Decode all base64 data URIs synchronously BEFORE any audio check or DB transaction.
+  // Validate clip metadata (including non-empty string id) and decode all base64 data URIs
+  // synchronously BEFORE any audio check or DB transaction.
   const singleGameId = mode === 'single-game' ? validatedGames[0].id : null;
   const rawClips = Array.isArray(data.voiceClips) ? data.voiceClips : [];
   const filteredClips = mode === 'single-game'
     ? rawClips.filter((clip) => isClipForGame(clip, singleGameId))
     : rawClips;
 
+  const clipErrors = [];
+  for (let i = 0; i < filteredClips.length; i += 1) {
+    const clip = filteredClips[i];
+    if (!clip || typeof clip !== 'object' || Array.isArray(clip)) {
+      clipErrors.push({
+        code: 'INVALID_VOICE_CLIP',
+        path: `$.voiceClips[${i}]`,
+        message: 'Voice clip entry must be an object.',
+      });
+      continue;
+    }
+    if (typeof clip.id !== 'string' || clip.id.length === 0) {
+      clipErrors.push({
+        code: 'MISSING_CLIP_ID',
+        path: `$.voiceClips[${i}].id`,
+        message: 'Voice clip is missing a non-empty string id.',
+      });
+    }
+  }
+
+  if (clipErrors.length > 0) {
+    return emptyImportResult(clipErrors);
+  }
+
   const decodedClips = [];
   const incompatibleClips = [];
 
   for (const clip of filteredClips) {
-    if (!clip || typeof clip !== 'object') {
-      continue;
-    }
     const { dataUri, data: rawBytes, blob: _blob, ...meta } = clip;
     const fallbackMime = typeof meta.mimeType === 'string' && meta.mimeType.length > 0
       ? meta.mimeType
@@ -495,7 +570,7 @@ export async function prepareImport(
       });
     } catch {
       incompatibleClips.push({
-        id: meta.id ?? null,
+        id: meta.id,
         slotKey: meta.slotKey ?? null,
         mimeType: fallbackMime,
       });
@@ -509,7 +584,7 @@ export async function prepareImport(
         const ok = await decodeAudio(item.data.slice(0), item.mimeType);
         if (ok === false) {
           incompatibleClips.push({
-            id: item.meta.id ?? null,
+            id: item.meta.id,
             slotKey: item.meta.slotKey ?? null,
             mimeType: item.mimeType,
           });
@@ -517,7 +592,7 @@ export async function prepareImport(
         }
       } catch {
         incompatibleClips.push({
-          id: item.meta.id ?? null,
+          id: item.meta.id,
           slotKey: item.meta.slotKey ?? null,
           mimeType: item.mimeType,
         });
@@ -548,6 +623,14 @@ export async function prepareImport(
 export async function applyImport(adapter, prepared, { mode, overwriteIds } = {}) {
   if (!prepared || !prepared.ok) {
     throw new Error('Cannot apply an invalid or failed import.');
+  }
+  if (
+    mode !== undefined &&
+    prepared.mode !== undefined &&
+    prepared.mode !== null &&
+    mode !== prepared.mode
+  ) {
+    throw new Error(`Import mode mismatch: expected '${prepared.mode}', received '${mode}'.`);
   }
   const resolvedMode = mode ?? prepared.mode;
   if (resolvedMode !== 'single-game' && resolvedMode !== 'full-backup') {
