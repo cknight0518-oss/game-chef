@@ -80,6 +80,7 @@ With no right answer, the child is stuck until someone taps "Skip lesson".
 **Fix**
 - Block any `[sound:x]` where `x` isn't a single letter a-z, anywhere in the game. Say that only single letter sounds work right now.
 - Tell the AI the same thing in the consultant prompt.
+- Also tell the AI not to split letter teams into single sounds. The real game's hint for "fish" was `[sound:f] [sound:i] [sound:s] [sound:h]`, which plays /s/ then /h/ instead of "sh". "Sock" was `[sound:c] [sound:k]`, which plays the same sound twice. Until those clips exist, hints for these words should skip sound tags or avoid the letter team.
 
 **Done when** `[sound:sh]` and `[sound:igh]` are blocked and `[sound:s]` passes.
 
@@ -103,14 +104,21 @@ With no right answer, the child is stuck until someone taps "Skip lesson".
 
 "Heart words" here means words like `was`, `the` and `said`. The cheat sheet calls them "Star Words".
 
-**How it came up.** In the parent's own test with a chatbot, the game showed "was" and asked the child to tap the matching picture. No picture means "was".
+**How it came up.** In a real game made with a chatbot ("Dino Jungle Sentence Quest"), 2 of the 18 questions were heart words with picture answers:
+
+| Question | Word shown | "Right" picture | Other pictures |
+|---|---|---|---|
+| q14 | the | sun | bug, map |
+| q17 | was | dino | leaf, bed |
+
+The game passed the Checker with 0 errors and 0 warnings. A child who reads "was" perfectly can only guess. After two misses, the app makes the dino glow as the answer, which teaches something wrong. In the boss battle, these two questions could cost two of the three hearts.
 
 **How to see it.** Each of these passes the Checker with no errors:
 - 18 heart words, each with a random catalog picture marked as the right answer
 - the same 18 words, each with a thinking-face emoji as the right answer
 - the sample reading game, changed so the word "sun" has the dog picture as its right answer (no warning either)
 
-**Likely cause.** The AI gets mixed instructions, and only one of them is right for heart words.
+**Likely cause.** The AI gets mixed instructions, and only one of them is right for heart words. In the real game, the AI labeled both as Star Words but still used the picture-match format.
 - `docs/cheatsheets/READING.md` (Step 8) has the right format: hear the word, then tap it among 3 similar words, such as `said` / `sand` / `sad`.
 - `js/ai/prompt-builder.js` (lines 407, 415 and 444) says to set `pictureOnly: true` on decoding and picture-match reading items, to add an emoji for any word not in the catalog, and to "Never substitute word cards for pre-readers". Its extra `pick` example for reading is also a picture match.
 
@@ -119,11 +127,11 @@ With no right answer, the child is stuck until someone taps "Skip lesson".
 **Fix**
 - **Instructions:** In the prompt builder, say that heart words always use written word choices, never pictures or emoji. Add one short example next to the picture-match one. Make "Never substitute word cards" an exception for heart words.
 - **Checker, block:** a heart word in `promptDisplay` with `pictureOnly: true`. Use a short fixed list, such as `the, was, said, of, from, have, they, what, are, were, there, want`. The message should tell the AI which format to use instead.
-- **Checker, warn:** the right answer is a catalog picture whose name doesn't match the word shown. Keep this a warning, because a rhyming question can show "cat" and have "hat" as its answer.
+- **Checker, warn:** the right answer is a catalog picture whose name doesn't match the word shown. On the real game, this rule flags q14 and q17 and none of the other 16. Keep it a warning, because a rhyming question can show "cat" and have "hat" as its answer.
 - **Checker, warn:** the right answer is an emoji on a picture-match question. The Checker can't tell what an emoji means, so ask the parent to look at it.
 - **Play screen:** the prompt bar currently shows "Tap the word of." right above the choices, so a child can match the letters without knowing the word. Speak the full line, but show something like "Tap the word you hear". In Parent Reads mode, the parent still needs a way to see the word.
 
-**Done when** all three cases above are blocked or flagged, a word-choice heart word game passes, and the target word isn't printed in the prompt bar.
+**Done when** q14 and q17 are blocked, all three cases above are blocked or flagged, a word-choice heart word game passes, and the target word isn't printed in the prompt bar.
 
 ---
 
@@ -140,7 +148,7 @@ With no right answer, the child is stuck until someone taps "Skip lesson".
 ## Not tested
 
 - A real tablet, a real device voice, or the live GitHub Pages site
-- A game freshly written by an AI. Item 7 came from the parent's test, and this review did not see that game file.
+- More than one game written by an AI. The one described in item 7 was run through the Checker and partly played.
 - Offline mode, since Task 12 isn't built yet
 
 After fixes 1 and 2, please replay both by ear on the tablet with a game that mixes several letter sounds.
