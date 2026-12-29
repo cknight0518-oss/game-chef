@@ -308,7 +308,12 @@ export function mountPlayScreen(container, props = {}) {
     nextBtn.removeAttribute('hidden');
 
     if (!parentReads) {
-      audio?.playEveryday?.('cheer', resolveNickname(whyText, nickname));
+      const spokenWhy = resolveNickname(whyText, nickname);
+      if (typeof audio?.playCorrect === 'function') {
+        audio.playCorrect(spokenWhy);
+      } else {
+        audio?.playEveryday?.('cheer', spokenWhy);
+      }
     }
   }
 

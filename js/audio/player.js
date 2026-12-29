@@ -1,9 +1,141 @@
 let sharedAudioContext = null;
 
-export const DEFAULT_SOUND_GAP_MS = 500;
-export const DEFAULT_POST_BLEND_GAP_MS = 550;
-export const DEFAULT_POST_SOUND_GAP_MS = 120;
-export const DEFAULT_PRE_SOUND_GAP_MS = 120;
+export const DEFAULT_SOUND_GAP_MS = 320;
+export const DEFAULT_POST_BLEND_GAP_MS = 360;
+export const DEFAULT_POST_SOUND_GAP_MS = 100;
+export const DEFAULT_PRE_SOUND_GAP_MS = 100;
+export const DEFAULT_FAMILY_SOUND_GAP_MS = 100;
+export const DEFAULT_FAMILY_POST_BLEND_GAP_MS = 180;
+export const CHEER_EVERY_N_RIGHT = 3;
+
+const HAPPY_CHIME_NOTES = [
+  { freq: 523.25, startOffsetSec: 0.0, decaySec: 0.16 }, // C5
+  { freq: 659.25, startOffsetSec: 0.075, decaySec: 0.16 }, // E5
+  { freq: 783.99, startOffsetSec: 0.15, decaySec: 0.16 }, // G5
+  { freq: 1046.5, startOffsetSec: 0.225, decaySec: 0.24 }, // C6 sparkle
+];
+const HAPPY_CHIME_DURATION_MS = 380;
+
+export function shouldPlayQuestionCheer(correctCount, everyN = CHEER_EVERY_N_RIGHT) {
+  return (
+    Number.isInteger(correctCount) &&
+    correctCount > 0 &&
+    Number.isInteger(everyN) &&
+    everyN > 0 &&
+    correctCount % everyN === 0
+  );
+}
+
+export function playHappyChime(ctx, options = {}) {
+  if (
+    !ctx ||
+    typeof ctx.createOscillator !== 'function' ||
+    typeof ctx.createGain !== 'function' ||
+    !ctx.destination
+  ) {
+    return Promise.resolve(false);
+  }
+
+  const now =
+    typeof ctx.currentTime === 'number' && Number.isFinite(ctx.currentTime) ? ctx.currentTime : 0;
+  const activeNodes = [];
+
+  try {
+    for (const note of HAPPY_CHIME_NOTES) {
+      const osc = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+      const tStart = now + note.startOffsetSec;
+      const tPeak = tStart + 0.01;
+      const tEnd = tPeak + note.decaySec;
+
+      osc.type = 'triangle';
+      if (typeof osc.frequency?.setValueAtTime === 'function') {
+        osc.frequency.setValueAtTime(note.freq, tStart);
+      } else if (osc.frequency) {
+        osc.frequency.value = note.freq;
+      }
+
+      if (typeof gainNode.gain?.setValueAtTime === 'function') {
+        gainNode.gain.setValueAtTime(0.0001, tStart);
+      }
+      if (typeof gainNode.gain?.linearRampToValueAtTime === 'function') {
+        gainNode.gain.linearRampToValueAtTime(0.16, tPeak);
+      }
+      if (typeof gainNode.gain?.exponentialRampToValueAtTime === 'function') {
+        gainNode.gain.exponentialRampToValueAtTime(0.0001, tEnd);
+      }
+
+      osc.connect(gainNode);
+      gainNode.connect(ctx.destination);
+      osc.start(tStart);
+      osc.stop(tEnd + 0.01);
+      activeNodes.push({ osc, gainNode });
+    }
+  } catch {
+    for (const { osc, gainNode } of activeNodes) {
+      try {
+        osc.stop();
+      } catch {
+        // Ignore.
+      }
+      try {
+        osc.disconnect?.();
+        gainNode.disconnect?.();
+      } catch {
+        // Ignore.
+      }
+    }
+    return Promise.resolve(false);
+  }
+
+  return new Promise((resolve) => {
+    let settled = false;
+
+    const cleanup = (forceStop) => {
+      for (const { osc, gainNode } of activeNodes) {
+        if (forceStop) {
+          try {
+            osc.stop();
+          } catch {
+            // Oscillator may already be stopped.
+          }
+        }
+        try {
+          osc.disconnect?.();
+        } catch {
+          // Ignore disconnect errors.
+        }
+        try {
+          gainNode.disconnect?.();
+        } catch {
+          // Ignore disconnect errors.
+        }
+      }
+      activeNodes.length = 0;
+    };
+
+    const timer = setTimeout(() => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      cleanup(false);
+      resolve(true);
+    }, HAPPY_CHIME_DURATION_MS);
+
+    const cancel = () => {
+      if (settled) {
+        return;
+      }
+      settled = true;
+      clearTimeout(timer);
+      cleanup(true);
+      resolve(false);
+    };
+
+    options.onCancelReady?.(cancel);
+  });
+}
 
 function normalizeGapMs(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : fallback;
@@ -87,15 +219,21 @@ export async function verifyAudioDecodable(ctx, arrayBuffer) {
 }
 
 export function createAudioPlayer(options = {}) {
-  const { getClipBuffer, speakChunk, onNoTts, ctx: injectedCtx } = options;
+  const { getClipBuffer, isFamilySound, speakChunk, onNoTts, ctx: injectedCtx } = options;
   const soundGapMs = normalizeGapMs(options.soundGapMs, DEFAULT_SOUND_GAP_MS);
   const postBlendGapMs = normalizeGapMs(options.postBlendGapMs, DEFAULT_POST_BLEND_GAP_MS);
   const postSoundGapMs = normalizeGapMs(options.postSoundGapMs, DEFAULT_POST_SOUND_GAP_MS);
   const preSoundGapMs = normalizeGapMs(options.preSoundGapMs, DEFAULT_PRE_SOUND_GAP_MS);
+  const familySoundGapMs = normalizeGapMs(options.familySoundGapMs, DEFAULT_FAMILY_SOUND_GAP_MS);
+  const familyPostBlendGapMs = normalizeGapMs(
+    options.familyPostBlendGapMs,
+    DEFAULT_FAMILY_POST_BLEND_GAP_MS,
+  );
 
   let playGen = 0;
   let activeSrc = null;
   let activeSrcFinish = null;
+  let activeChimeCancel = null;
   let activeUtter = null;
   let activeGapCancel = null;
   let voicesPromise = null;
@@ -106,6 +244,15 @@ export function createAudioPlayer(options = {}) {
     }
     const cancel = activeGapCancel;
     activeGapCancel = null;
+    cancel();
+  }
+
+  function stopActiveChime() {
+    if (!activeChimeCancel) {
+      return;
+    }
+    const cancel = activeChimeCancel;
+    activeChimeCancel = null;
     cancel();
   }
 
@@ -354,6 +501,7 @@ export function createAudioPlayer(options = {}) {
     const gen = ++playGen;
     cancelActiveGap();
     stopActiveSource();
+    stopActiveChime();
     if (cancelActiveSpeech()) {
       await delay(50);
     }
@@ -363,10 +511,43 @@ export function createAudioPlayer(options = {}) {
     return playBufferForGen(buffer, gen);
   }
 
+  async function playChime() {
+    const gen = ++playGen;
+    cancelActiveGap();
+    stopActiveSource();
+    stopActiveChime();
+    if (cancelActiveSpeech()) {
+      await delay(50);
+    }
+    if (gen !== playGen) {
+      return false;
+    }
+    const ctx = getContext() || unlock();
+    if (!ctx) {
+      return false;
+    }
+    let cancelRef = null;
+    const played = await playHappyChime(ctx, {
+      onCancelReady(cancelFn) {
+        cancelRef = cancelFn;
+        if (gen !== playGen) {
+          cancelFn();
+        } else {
+          activeChimeCancel = cancelFn;
+        }
+      },
+    });
+    if (activeChimeCancel === cancelRef) {
+      activeChimeCancel = null;
+    }
+    return played && gen === playGen;
+  }
+
   async function playPrompt(text) {
     const gen = ++playGen;
     cancelActiveGap();
     stopActiveSource();
+    stopActiveChime();
     const didCancel = cancelActiveSpeech();
     if (didCancel) {
       await delay(50);
@@ -380,6 +561,7 @@ export function createAudioPlayer(options = {}) {
     let notifiedNoTts = false;
     let prevTokenType = null;
     let consecutiveSounds = 0;
+    let lastSoundWasFamily = false;
 
     for (const tok of tokens) {
       if (gen !== playGen) {
@@ -390,7 +572,12 @@ export function createAudioPlayer(options = {}) {
           continue;
         }
         if (prevTokenType === 'sound') {
-          const gap = consecutiveSounds >= 2 ? postBlendGapMs : postSoundGapMs;
+          const gap =
+            consecutiveSounds >= 2
+              ? lastSoundWasFamily
+                ? familyPostBlendGapMs
+                : postBlendGapMs
+              : postSoundGapMs;
           const ok = await waitGapForGen(gap, gen);
           if (!ok || gen !== playGen) {
             return;
@@ -414,6 +601,7 @@ export function createAudioPlayer(options = {}) {
         }
         prevTokenType = 'tts';
         consecutiveSounds = 0;
+        lastSoundWasFamily = false;
       } else {
         const buffer = getClipBuffer ? await getClipBuffer(tok.id, getContext()) : null;
         if (gen !== playGen) {
@@ -422,8 +610,14 @@ export function createAudioPlayer(options = {}) {
         if (!buffer) {
           continue;
         }
+        const currentIsFamily = Boolean(isFamilySound?.(tok.id));
         if (prevTokenType === 'sound' || prevTokenType === 'tts') {
-          const gap = prevTokenType === 'sound' ? soundGapMs : preSoundGapMs;
+          const gap =
+            prevTokenType === 'sound'
+              ? lastSoundWasFamily || currentIsFamily
+                ? familySoundGapMs
+                : soundGapMs
+              : preSoundGapMs;
           const ok = await waitGapForGen(gap, gen);
           if (!ok || gen !== playGen) {
             return;
@@ -436,6 +630,7 @@ export function createAudioPlayer(options = {}) {
         if (played) {
           prevTokenType = 'sound';
           consecutiveSounds += 1;
+          lastSoundWasFamily = currentIsFamily;
         }
       }
     }
@@ -445,6 +640,7 @@ export function createAudioPlayer(options = {}) {
     playGen += 1;
     cancelActiveGap();
     stopActiveSource();
+    stopActiveChime();
     cancelActiveSpeech();
     activeUtter = null;
   }
@@ -453,6 +649,7 @@ export function createAudioPlayer(options = {}) {
     unlock,
     playPrompt,
     playClipBuffer,
+    playChime,
     stop,
   };
 }

@@ -6,6 +6,11 @@ import {
   DEFAULT_POST_BLEND_GAP_MS,
   DEFAULT_POST_SOUND_GAP_MS,
   DEFAULT_PRE_SOUND_GAP_MS,
+  DEFAULT_FAMILY_SOUND_GAP_MS,
+  DEFAULT_FAMILY_POST_BLEND_GAP_MS,
+  CHEER_EVERY_N_RIGHT,
+  shouldPlayQuestionCheer,
+  playHappyChime,
   parsePrompt,
   unlockAudio,
   verifyAudioDecodable,
@@ -370,11 +375,14 @@ test('playClipBuffer() and playPrompt() settle cleanly when interrupted mid-Audi
   assert.deepEqual(spoken, []);
 });
 
-test('default phonics pacing constants match natural preschool blend rhythm', () => {
-  assert.equal(DEFAULT_SOUND_GAP_MS, 500);
-  assert.equal(DEFAULT_POST_BLEND_GAP_MS, 550);
-  assert.equal(DEFAULT_POST_SOUND_GAP_MS, 120);
-  assert.equal(DEFAULT_PRE_SOUND_GAP_MS, 120);
+test('default phonics pacing and cheer cadence constants match Gate 4 polish rhythm', () => {
+  assert.equal(DEFAULT_SOUND_GAP_MS, 320);
+  assert.equal(DEFAULT_POST_BLEND_GAP_MS, 360);
+  assert.equal(DEFAULT_POST_SOUND_GAP_MS, 100);
+  assert.equal(DEFAULT_PRE_SOUND_GAP_MS, 100);
+  assert.equal(DEFAULT_FAMILY_SOUND_GAP_MS, 100);
+  assert.equal(DEFAULT_FAMILY_POST_BLEND_GAP_MS, 180);
+  assert.equal(CHEER_EVERY_N_RIGHT, 3);
 });
 
 test('createAudioPlayer spaces blend sounds and post-blend word naturally with default gaps, and allows explicit 0 overrides', async () => {
@@ -411,9 +419,9 @@ test('createAudioPlayer spaces blend sounds and post-blend word naturally with d
   const suGap = times[1].at - times[0].at;
   const unGap = times[2].at - times[1].at;
   const postBlendGap = times[3].at - times[2].at;
-  assert.ok(suGap >= 460, `Expected s->u gap >= 460ms, got ${suGap}ms`);
-  assert.ok(unGap >= 460, `Expected u->n gap >= 460ms, got ${unGap}ms`);
-  assert.ok(postBlendGap >= 510, `Expected blend->sun gap >= 510ms, got ${postBlendGap}ms`);
+  assert.ok(suGap >= 290, `Expected s->u gap >= 290ms, got ${suGap}ms`);
+  assert.ok(unGap >= 290, `Expected u->n gap >= 290ms, got ${unGap}ms`);
+  assert.ok(postBlendGap >= 330, `Expected blend->sun gap >= 330ms, got ${postBlendGap}ms`);
 
   // Explicit 0ms overrides must be honored instead of falling back to defaults.
   const zeroCtx = createFakeAudioContext();
@@ -438,6 +446,70 @@ test('createAudioPlayer spaces blend sounds and post-blend word naturally with d
   const zeroElapsed = Date.now() - zeroStart;
   assert.deepEqual(zeroEvents, ['tts:sun', 'tts:Start with', 'tts:now']);
   assert.ok(zeroElapsed < 120, `Expected 0ms overrides to skip gaps, took ${zeroElapsed}ms`);
+});
+
+test('createAudioPlayer uses tighter gaps when isFamilySound flags parent-recorded phoneme clips', async () => {
+  const times = [];
+  const fakeCtx = createFakeAudioContext();
+  const origCreate = fakeCtx.createBufferSource.bind(fakeCtx);
+  fakeCtx.createBufferSource = () => {
+    const node = origCreate();
+    const origStart = node.start.bind(node);
+    node.start = () => {
+      times.push({ kind: 'sound-start', label: node.buffer?.id, at: Date.now() });
+      origStart();
+    };
+    return node;
+  };
+
+  // All family-recorded clips: 100ms between sounds, 180ms post-blend
+  const familyPlayer = createAudioPlayer({
+    ctx: fakeCtx,
+    isFamilySound: () => true,
+    async getClipBuffer(id) {
+      return { id };
+    },
+    async speakChunk(text) {
+      times.push({ kind: 'tts', label: text, at: Date.now() });
+      return 'ok';
+    },
+  });
+
+  await familyPlayer.playPrompt('[sound:s] [sound:u] [sound:n] sun');
+  assert.deepEqual(
+    times.map((t) => `${t.kind}:${t.label}`),
+    ['sound-start:s', 'sound-start:u', 'sound-start:n', 'tts:sun'],
+  );
+  const famSuGap = times[1].at - times[0].at;
+  const famUnGap = times[2].at - times[1].at;
+  const famPostBlendGap = times[3].at - times[2].at;
+  assert.ok(famSuGap >= 80 && famSuGap < 240, `Expected family s->u gap in [80, 240)ms, got ${famSuGap}ms`);
+  assert.ok(famUnGap >= 80 && famUnGap < 240, `Expected family u->n gap in [80, 240)ms, got ${famUnGap}ms`);
+  assert.ok(
+    famPostBlendGap >= 150 && famPostBlendGap < 290,
+    `Expected family post-blend gap in [150, 290)ms, got ${famPostBlendGap}ms`,
+  );
+
+  // Mixed: family 'u' tightens adjacent sound gaps, but shipped final 'n' keeps default post-blend gap
+  times.length = 0;
+  const mixedPlayer = createAudioPlayer({
+    ctx: fakeCtx,
+    isFamilySound: (id) => id === 'u',
+    async getClipBuffer(id) {
+      return { id };
+    },
+    async speakChunk(text) {
+      times.push({ kind: 'tts', label: text, at: Date.now() });
+      return 'ok';
+    },
+  });
+  await mixedPlayer.playPrompt('[sound:s] [sound:u] [sound:n] sun');
+  const mixSuGap = times[1].at - times[0].at;
+  const mixUnGap = times[2].at - times[1].at;
+  const mixPostBlendGap = times[3].at - times[2].at;
+  assert.ok(mixSuGap < 240, `Expected shipped->family gap < 240ms, got ${mixSuGap}ms`);
+  assert.ok(mixUnGap < 240, `Expected family->shipped gap < 240ms, got ${mixUnGap}ms`);
+  assert.ok(mixPostBlendGap >= 330, `Expected shipped final sound to keep postBlendGap >= 330ms, got ${mixPostBlendGap}ms`);
 });
 
 test('createAudioPlayer uses shorter pre/post gaps for a single inline sound and skips punctuation-only tokens', async () => {
@@ -465,7 +537,7 @@ test('createAudioPlayer uses shorter pre/post gaps for a single inline sound and
     },
   });
 
-  // Single inline sound: preSoundGapMs (~120) and postSoundGapMs (~120, distinct from postBlendGapMs 550)
+  // Single inline sound: preSoundGapMs (~100) and postSoundGapMs (~100, distinct from postBlendGapMs 360)
   await player.playPrompt('Start with [sound:m] now');
   assert.deepEqual(
     times.map((t) => `${t.kind}:${t.label}`),
@@ -473,8 +545,8 @@ test('createAudioPlayer uses shorter pre/post gaps for a single inline sound and
   );
   const preGap = times[1].at - times[0].at;
   const postGap = times[2].at - times[1].at;
-  assert.ok(preGap >= 95, `Expected preSoundGap >= 95ms, got ${preGap}ms`);
-  assert.ok(postGap >= 95 && postGap < 350, `Expected single postSoundGap in [95, 350)ms, got ${postGap}ms`);
+  assert.ok(preGap >= 80, `Expected preSoundGap >= 80ms, got ${preGap}ms`);
+  assert.ok(postGap >= 80 && postGap < 260, `Expected single postSoundGap in [80, 260)ms, got ${postGap}ms`);
 
   // Punctuation-only TTS token between sounds must NOT reset prevTokenType or add extra gap
   times.length = 0;
@@ -484,7 +556,7 @@ test('createAudioPlayer uses shorter pre/post gaps for a single inline sound and
     ['sound:s', 'sound:u'],
   );
   const betweenGap = times[1].at - times[0].at;
-  assert.ok(betweenGap >= 460, `Expected [sound:s] . [sound:u] to keep soundGapMs >= 460ms, got ${betweenGap}ms`);
+  assert.ok(betweenGap >= 290, `Expected [sound:s] . [sound:u] to keep soundGapMs >= 290ms, got ${betweenGap}ms`);
 
   // Punctuation-only TTS token after blend must NOT wait an extra gap or speak bare punctuation
   times.length = 0;
@@ -496,7 +568,7 @@ test('createAudioPlayer uses shorter pre/post gaps for a single inline sound and
     ['sound:s', 'sound:u', 'sound:n'],
   );
   assert.ok(
-    dotAfterElapsed < 1400,
+    dotAfterElapsed < 950,
     `Expected trailing '.' after blend not to add postBlendGapMs, took ${dotAfterElapsed}ms`,
   );
 });
@@ -587,7 +659,7 @@ test('createAudioPlayer skips gaps and consecutiveSounds count when getClipBuffe
     times.map((t) => `${t.kind}:${t.label}`),
     ['tts:Start', 'tts:now'],
   );
-  assert.ok(elapsedMissing < 110, `Expected no gap for missing sound, took ${elapsedMissing}ms`);
+  assert.ok(elapsedMissing < 90, `Expected no gap for missing sound, took ${elapsedMissing}ms`);
 
   // Missing second sound must not increment consecutiveSounds to trigger postBlendGapMs
   times.length = 0;
@@ -598,7 +670,153 @@ test('createAudioPlayer skips gaps and consecutiveSounds count when getClipBuffe
   );
   const gapAfterSingle = times[1].at - times[0].at;
   assert.ok(
-    gapAfterSingle >= 95 && gapAfterSingle < 350,
+    gapAfterSingle >= 80 && gapAfterSingle < 260,
     `Expected postSoundGapMs (not postBlendGapMs) when 2nd sound is missing, got ${gapAfterSingle}ms`,
   );
 });
+
+test('shouldPlayQuestionCheer plays parent cheer every 3rd right answer and rejects invalid counts', () => {
+  const results = [];
+  for (let i = 1; i <= 9; i += 1) {
+    results.push(shouldPlayQuestionCheer(i));
+  }
+  assert.deepEqual(results, [false, false, true, false, false, true, false, false, true]);
+
+  assert.equal(shouldPlayQuestionCheer(0), false);
+  assert.equal(shouldPlayQuestionCheer(-1), false);
+  assert.equal(shouldPlayQuestionCheer(-3), false);
+  assert.equal(shouldPlayQuestionCheer(NaN), false);
+  assert.equal(shouldPlayQuestionCheer(1.5), false);
+  assert.equal(shouldPlayQuestionCheer(null), false);
+  assert.equal(shouldPlayQuestionCheer(undefined), false);
+
+  assert.equal(shouldPlayQuestionCheer(2, 2), true);
+  assert.equal(shouldPlayQuestionCheer(1, 2), false);
+  assert.equal(shouldPlayQuestionCheer(3, 0), false);
+});
+
+function createFakeChimeContext() {
+  const oscillators = [];
+  const gains = [];
+  let resumed = 0;
+  return {
+    state: 'suspended',
+    currentTime: 1.0,
+    destination: { kind: 'dest' },
+    oscillators,
+    gains,
+    get resumed() {
+      return resumed;
+    },
+    async resume() {
+      resumed += 1;
+      this.state = 'running';
+    },
+    createOscillator() {
+      const osc = {
+        type: 'sine',
+        frequency: {
+          value: 0,
+          setValueAtTime(val, t) {
+            this.value = val;
+            this.scheduledAt = t;
+          },
+        },
+        connectedTo: null,
+        startedAt: null,
+        stoppedAt: null,
+        forceStopped: false,
+        disconnected: false,
+        connect(target) {
+          this.connectedTo = target;
+        },
+        disconnect() {
+          this.disconnected = true;
+        },
+        start(t = 0) {
+          this.startedAt = t;
+        },
+        stop(t) {
+          if (t === undefined) {
+            this.forceStopped = true;
+          } else {
+            this.stoppedAt = t;
+          }
+        },
+      };
+      oscillators.push(osc);
+      return osc;
+    },
+    createGain() {
+      const gainNode = {
+        gain: {
+          events: [],
+          setValueAtTime(val, t) {
+            this.events.push({ op: 'set', val, t });
+          },
+          linearRampToValueAtTime(val, t) {
+            this.events.push({ op: 'linear', val, t });
+          },
+          exponentialRampToValueAtTime(val, t) {
+            this.events.push({ op: 'exp', val, t });
+          },
+        },
+        connectedTo: null,
+        disconnected: false,
+        connect(target) {
+          this.connectedTo = target;
+        },
+        disconnect() {
+          this.disconnected = true;
+        },
+      };
+      gains.push(gainNode);
+      return gainNode;
+    },
+  };
+}
+
+test('playHappyChime schedules 4 rising soft twinkle notes and player.playChime handles stop() and missing oscillator API', async () => {
+  const chimeCtx = createFakeChimeContext();
+  const ok = await playHappyChime(chimeCtx);
+  assert.equal(ok, true);
+  assert.equal(chimeCtx.oscillators.length, 4);
+  assert.equal(chimeCtx.gains.length, 4);
+
+  // Rising frequencies (C5 -> E5 -> G5 -> C6)
+  const freqs = chimeCtx.oscillators.map((o) => o.frequency.value);
+  assert.ok(freqs[0] < freqs[1] && freqs[1] < freqs[2] && freqs[2] < freqs[3], `Expected rising chime notes, got ${freqs}`);
+  for (const osc of chimeCtx.oscillators) {
+    assert.ok(osc.type === 'triangle' || osc.type === 'sine', `Expected soft waveform, got ${osc.type}`);
+    assert.ok(osc.startedAt !== null && osc.stoppedAt !== null && osc.stoppedAt > osc.startedAt);
+  }
+  for (const g of chimeCtx.gains) {
+    assert.equal(g.connectedTo, chimeCtx.destination);
+    assert.ok(g.gain.events.length >= 3, 'Expected attack + decay envelope events');
+  }
+
+  // Missing createOscillator / createGain resolves false gracefully
+  assert.equal(await playHappyChime(null), false);
+  assert.equal(await playHappyChime({ destination: {} }), false);
+
+  const barePlayer = createAudioPlayer({ ctx: createFakeAudioContext() });
+  assert.equal(await barePlayer.playChime(), false);
+
+  // player.playChime() unlocks context and stops cleanly when interrupted by player.stop()
+  const interruptCtx = createFakeChimeContext();
+  const player = createAudioPlayer({ ctx: interruptCtx });
+  const pChime = player.playChime();
+  await new Promise((r) => setTimeout(r, 20));
+  const stopStart = Date.now();
+  player.stop();
+  const interruptedResult = await pChime;
+  const stopElapsed = Date.now() - stopStart;
+  assert.equal(interruptedResult, false);
+  assert.ok(stopElapsed < 100, `Expected immediate chime cancel on stop(), took ${stopElapsed}ms`);
+  assert.equal(interruptCtx.oscillators.length, 4);
+  assert.ok(
+    interruptCtx.oscillators.every((o) => o.forceStopped && o.disconnected),
+    'Expected stop() to force-stop and disconnect all active chime oscillators',
+  );
+});
+

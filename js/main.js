@@ -1,4 +1,4 @@
-import { createAudioPlayer } from './audio/player.js';
+import { createAudioPlayer, shouldPlayQuestionCheer } from './audio/player.js';
 import {
   pickNextCheerSlot,
   resolveBossClip,
@@ -197,6 +197,7 @@ function createAppAudio() {
   let seqGen = 0;
   let followUpTimer = null;
   let cheerLastIndex = -1;
+  let questionCorrectCount = 0;
 
   function clearFollowUp() {
     if (followUpTimer !== null) {
@@ -207,6 +208,10 @@ function createAppAudio() {
 
   function invalidateCache() {
     bufferCache.clear();
+  }
+
+  function resetAudioCadence() {
+    questionCorrectCount = 0;
   }
 
   async function decodeClipRecord(clip, providedCtx = null) {
@@ -263,6 +268,7 @@ function createAppAudio() {
 
   const player = createAudioPlayer({
     getClipBuffer,
+    isFamilySound: (key) => resolvePhonemeClip(state.voiceClips, key).source === 'family',
     onNoTts: (text) => showCaption(text),
   });
 
@@ -278,6 +284,63 @@ function createAppAudio() {
     hideCaption();
     player.unlock();
     await player.playPrompt(text);
+  }
+
+  async function playCorrect(fallbackText = '') {
+    const myGen = ++seqGen;
+    clearFollowUp();
+    hideCaption();
+    player.unlock();
+
+    questionCorrectCount += 1;
+    await player.playChime();
+    if (myGen !== seqGen) {
+      return;
+    }
+
+    if (shouldPlayQuestionCheer(questionCorrectCount)) {
+      const profile = getActiveProfile();
+      const picked = pickNextCheerSlot(state.voiceClips, {
+        profileId: profile?.id,
+        gameId: state.activeGameId,
+        lastIndex: cheerLastIndex,
+      });
+      cheerLastIndex = picked.nextIndex;
+      if (picked.clip) {
+        const buf = await decodeClipRecord(picked.clip);
+        if (myGen !== seqGen) {
+          return;
+        }
+        if (buf) {
+          const played = await player.playClipBuffer(buf);
+          if (myGen !== seqGen) {
+            return;
+          }
+          if (!played && fallbackText) {
+            await player.playPrompt(fallbackText);
+            return;
+          }
+          if (fallbackText) {
+            followUpTimer = setTimeout(() => {
+              followUpTimer = null;
+              if (myGen === seqGen) {
+                player.playPrompt(fallbackText);
+              }
+            }, 220);
+          }
+          return;
+        }
+      }
+    }
+
+    if (fallbackText && myGen === seqGen) {
+      followUpTimer = setTimeout(() => {
+        followUpTimer = null;
+        if (myGen === seqGen) {
+          player.playPrompt(fallbackText);
+        }
+      }, 160);
+    }
   }
 
   async function playEveryday(slotKey, fallbackText = '') {
@@ -393,9 +456,11 @@ function createAppAudio() {
   return {
     unlock: () => player.unlock(),
     playPrompt,
+    playCorrect,
     playEveryday,
     playBoss,
     playClipRecord,
+    resetAudioCadence,
     invalidateCache,
     stop,
   };
@@ -1089,6 +1154,7 @@ function showLesson(gameRecord, level) {
 function showPlayScreen(gameRecord, level, { lessonCompletedAloud = false } = {}) {
   const profile = getActiveProfile();
   state.activeGameId = gameRecord.id;
+  audioController?.resetAudioCadence?.();
   const progressRec = profile ? getProgressRecord(profile.id, gameRecord.id) : { levelStats: {} };
   const initialStats = progressRec.levelStats?.[level.id] || null;
 
@@ -1135,6 +1201,7 @@ function showPlayScreen(gameRecord, level, { lessonCompletedAloud = false } = {}
 function showBossBattle(gameRecord, level, boss) {
   const profile = getActiveProfile();
   state.activeGameId = gameRecord.id;
+  audioController?.resetAudioCadence?.();
   mountScreen('C6', (el) =>
     mountBossBattle(el, {
       boss,

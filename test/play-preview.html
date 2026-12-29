@@ -231,7 +231,19 @@
           { passive: true, once: true },
         );
 
+        let seqGen = 0;
+        let followUpTimer = null;
+
+        const clearFollowUp = () => {
+          if (followUpTimer !== null) {
+            clearTimeout(followUpTimer);
+            followUpTimer = null;
+          }
+        };
+
         const playLine = (label, rawText) => {
+          seqGen += 1;
+          clearFollowUp();
           player.unlock();
           const text = String(rawText ?? '');
           setSafeText(audioLogEl, `Audio [${label}]: ${formatForLog(text)}`);
@@ -242,6 +254,23 @@
           playPrompt(text) {
             playLine('prompt', text);
           },
+          async playCorrect(fallbackText) {
+            const myGen = ++seqGen;
+            clearFollowUp();
+            player.unlock();
+            const text = String(fallbackText ?? '');
+            setSafeText(audioLogEl, `Audio [twinkle]: ${formatForLog(text)}`);
+            await player.playChime();
+            if (myGen !== seqGen || !text) {
+              return;
+            }
+            followUpTimer = setTimeout(() => {
+              followUpTimer = null;
+              if (myGen === seqGen) {
+                void player.playPrompt(text);
+              }
+            }, 160);
+          },
           playEveryday(slotKey, fallbackText) {
             const slotLabel =
               slotKey === 'cheer' ? `cheer:${cheerIndex++ % 3}` : String(slotKey || 'everyday');
@@ -251,6 +280,8 @@
             playLine(`boss:${bossId}:${lineKind}`, fallbackText);
           },
           stop() {
+            seqGen += 1;
+            clearFollowUp();
             player.stop();
           },
         };
