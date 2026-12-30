@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Game Chef">
+  <rect width="512" height="512" rx="106" fill="#2d6a4f" />
+  <circle cx="256" cy="256" r="198" fill="#3a7d5e" />
+  <g fill="#fffaf0" stroke="#1e3326" stroke-width="13" stroke-linejoin="round">
+    <circle cx="176" cy="202" r="64" />
+    <circle cx="256" cy="166" r="74" />
+    <circle cx="336" cy="202" r="64" />
+    <rect x="154" y="234" width="204" height="90" rx="26" />
+  </g>
+  <rect x="162" y="202" width="188" height="58" fill="#fffaf0" />
+  <rect x="154" y="282" width="204" height="38" rx="16" fill="#f4b942" stroke="#1e3326" stroke-width="10" />
+  <path d="M256 342 l16 32 35 5 -25 24 6 35 -32-17 -32 17 6-35 -25-24 35-5z" fill="#f4b942" stroke="#1e3326" stroke-width="9" stroke-linejoin="round" />
+</svg>
